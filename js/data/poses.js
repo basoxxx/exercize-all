@@ -307,6 +307,93 @@ function burpeeFrames(full) {
   return f;
 }
 
+/** Side lunge (front view): both feet planted `w` either side of the start; the hips shift toward the near
+ *  (screen-right) foot and sink while the far leg stays long. Front-view hips sit ±8 from the root. */
+function sideLunge() {
+  const w = 44, ank = { N: [w, 0], F: [-w, 0] };
+  const at = (u) => [26 * u, -59 + 25 * u]; // hip root relative to the stance centre (y up = −)
+  return (u) => {
+    const h = at(u);
+    const [thN, shN] = ik([h[0] + 8, h[1]], ank.N, SEG.th, SEG.sh, 'front');
+    const [thF, shF] = ik([h[0] - 8, h[1]], ank.F, SEG.th, SEG.sh, 'back');
+    return { sp: 180 - 4 * u, ch: 180 - 2 * u, hd: 180, thN, shN, ftN: 40, thF, shF, ftF: -40, uaN: 18 + 4 * u, faN: -95 + 5 * u, uaF: -18 + 4 * u, faF: 95 + 5 * u };
+  };
+}
+/** Mountain climber: hips and hands fixed in the top push-up position; each knee drives toward the chest with
+ *  the foot hovering ~9 units above the floor, then returns to the same toe spot. */
+function climberFrames() {
+  const P0 = PU.std(0), J0 = fk(P0);
+  const H0 = J0.handN, rel0 = (j) => [J0[j][0] - H0[0], J0[j][1] - H0[1]];
+  const hipR = rel0('hip'), toeR = rel0('toeN'), ankR = rel0('ankleN');
+  const tuckR = [hipR[0] - 8, hipR[1] + 16]; // ankle tucked under the hips (knee under the chest), relative to the hands
+  // drive leg `d` (N/F), support leg `sp2` keeps its toes on the same spot; hips rise a little mid-drive so the knee clears the floor
+  const pose = (d, s2) => {
+    const sup = d === 'N' ? 'F' : 'N';
+    const H = 11 * Math.sin(Math.PI * Math.min(1, s2 * 1.25)) + 3 * s2;
+    const B = fit({ ...P0 }, [{ j: 'hip', rel: 'handN', dy: hipR[1] - H }, { j: 'toe' + sup, rel: 'handN', dx: toeR[0], dy: toeR[1] }],
+      ['sp', 'ch', 'uaN', 'faN', 'th' + sup, 'sh' + sup]);
+    B.ch = B.ch; B.uaF = B.uaN; B.faF = B.faN;
+    const J = fk(B), hand = J.handN;
+    const lift = 10 * Math.sin(Math.PI * Math.min(1, s2 * 1.4));
+    const ank = [hand[0] + ankR[0] + (tuckR[0] - ankR[0]) * s2, hand[1] + ankR[1] + (tuckR[1] - ankR[1]) * s2 - lift];
+    const [th, sh] = ik(J.hip, ank, SEG.th, SEG.sh, 'knee');
+    B['th' + d] = th; B['sh' + d] = sh; B['ft' + d] = 10 - 35 * s2;
+    return B;
+  };
+  const seq = [0, 0.3, 0.6, 0.85, 1, 0.7, 0.35];
+  const f = [];
+  seq.forEach((s2, i) => f.push({ t: +((0.5 * i) / seq.length).toFixed(4), p: pose('N', s2), ease: 'linear' }));
+  seq.forEach((s2, i) => f.push({ t: +(0.5 + (0.5 * i) / seq.length).toFixed(4), p: pose('F', s2), ease: 'linear' }));
+  return unwrap(f);
+}
+/** Inchworm: feet planted; fold, then the hands walk out in alternating steps to a plank, hold, walk back, stand. */
+function inchwormFrames() {
+  const stand = { ...BASES.stand };
+  const fold = { ...stand, sp: 24, ch: 12, hd: 8, thN: 4, shN: 0, ftN: 90, thF: 4, shF: 0, ftF: 90 };
+  const pike = { ...stand, sp: 62, ch: 60, hd: 56, thN: -34, shN: -34, ftN: 40, thF: -34, shF: -34, ftF: 40 };
+  const plank = { ...BASES.plank, ...pick(PU.std(0), ['sp', 'ch', 'hd', 'thN', 'shN', 'ftN', 'thF', 'shF', 'ftF']) };
+  const bodyAt = (s) => (s < 0.5 ? lerpP(fold, pike, s * 2) : lerpP(pike, plank, s * 2 - 1));
+  const rel = (P, j) => { const J = fk(P); return [J[j][0] - J.toeN[0], J[j][1] - J.toeN[1]]; };
+  const target = (s) => rel(bodyAt(s), 'neck')[0] + 6 * (1 - s); // floor spot under (slightly ahead of) the shoulders
+  const handX = (tau, ph) => { // stepped hand position + lift during a step (4 steps per hand)
+    let from = target(0);
+    for (let k = 0; k < 4; k++) {
+      const a = ph + k * 0.22, b = a + 0.1, to = target(k === 3 ? 1 : Math.min(1, a + 0.25));
+      if (tau < a) return [from, 0];
+      if (tau <= b) { const v = (tau - a) / 0.1; return [from + (to - from) * smooth(v), 8 * Math.sin(Math.PI * v)]; }
+      from = to;
+    }
+    return [from, 0];
+  };
+  const walk = (tau) => {
+    const P = bodyAt(tau), J = fk(P), floor = J.toeN[1];
+    const out = { ...P };
+    for (const [sd, ph] of [['N', 0], ['F', 0.11]]) {
+      const [x, lift] = handX(tau, ph);
+      const [ua, fa] = ik(J.neck, [J.toeN[0] + x, floor - lift], SEG.ua, SEG.fa, 'elbow');
+      out['ua' + sd] = ua; out['fa' + sd] = fa;
+    }
+    return out;
+  };
+  const f = [{ t: 0, p: stand }];
+  const n = 20, t0 = 0.16, t1 = 0.44, t2 = 0.56, t3 = 0.84;
+  f.push({ t: 0.14, p: walk(0) });
+  for (let i = 0; i <= n; i++) f.push({ t: +(t0 + ((t1 - t0) * i) / n).toFixed(4), p: walk(i / n), ease: 'linear' });
+  for (let i = 0; i <= n; i++) f.push({ t: +(t2 + ((t3 - t2) * i) / n).toFixed(4), p: walk(1 - i / n), ease: 'linear' });
+  f.push({ t: 0.86, p: walk(0) });
+  return unwrap(f);
+}
+/** Supine figure-4: the far (support) leg is pulled toward the chest with the hands behind the thigh; the near
+ *  ankle lies across the far knee (shin horizontal, knee flexed ~90°, thigh opened toward the head). */
+function figure4(u) {
+  const thF = 136 + 22 * u, shF = 70 + 16 * u;
+  const P = { ...BASES.hook, ch: -96 - 4 * u, hd: -98 - 6 * u, thF, shF, ftF: shF + 30, thN: thF + 20, shN: thF - 72, ftN: thF + 10 };
+  const J = fk(P);
+  const grab = [J.hip[0] + (J.kneeF[0] - J.hip[0]) * 0.75, J.hip[1] + (J.kneeF[1] - J.hip[1]) * 0.75 + 4];
+  const [ua, fa] = ik(J.neck, grab, SEG.ua, SEG.fa, 'elbow');
+  return { ...P, uaN: ua, faN: fa, uaF: ua, faF: fa };
+}
+
 /** @typedef Anim { view?, base, dur, mode?, hold?, pin?, props?, attach?, frames:[{t, p, ease?}], thumbT? } */
 /** @type {Record<string, Anim>} */
 export const ANIMS = {
@@ -579,12 +666,10 @@ export const ANIMS = {
     frames: rep(splitStance({ hipX: -30, top: 112, bot: 140, lean: 8, back: () => ({ ankle: [-84, 136], ft: -104 }) }), { out: 0.5, pause: 0.06 }),
   },
   'side-lunge': {
-    view: 'front', base: 'frontStand', dur: 2800, pin: { joint: 'ankleF', x: 64 },
-    frames: [
-      { t: 0, p: { thN: 22, shN: 22, ftN: 40, thF: -22, shF: -22, ftF: -40, uaN: 18, faN: -95, uaF: -18, faF: 95 } },
-      { t: 1, p: { sp: 176, ch: 178, thN: 46, shN: -16, ftN: 40, thF: -36, shF: -36, ftF: -40, uaN: 22, faN: -90, uaF: -14, faF: 100 } },
-    ],
+    view: 'front', base: 'frontStand', dur: 3000, mode: 'loop', thumbT: 0.5, pin: { joint: 'ankleF', x: 56 },
+    frames: rep(sideLunge(), { out: 0.5, pause: 0.06 }),
   },
+
   'wall-sit': {
     base: 'stand', dur: 3500, hold: true, pin: { joint: 'hip', x: 62 }, props: wall(54, 'left'),
     frames: [{ t: 0, p: { sp: 180, ch: 180, hd: 182, thN: 90, shN: 0, thF: 90, shF: 0, uaN: 90, faN: 92, uaF: 90, faF: 92 } }],
@@ -642,12 +727,10 @@ export const ANIMS = {
     ],
   },
   'mountain-climber': {
-    base: 'plank', dur: 900, mode: 'loop', pin: { joint: 'handN', x: 140 },
-    frames: [
-      { t: 0, p: { sp: 104, ch: 106, thN: 36, shN: -62, ftN: 20, thF: -74, shF: -74 } },
-      { t: 0.5, p: { sp: 104, ch: 106, thF: 36, shF: -62, ftF: 20, thN: -74, shN: -74 } },
-    ],
+    base: 'plank', dur: 1100, mode: 'loop', thumbT: 0.21, pin: { joint: 'handN', x: 142 },
+    frames: climberFrames(),
   },
+
   'skater-jump': {
     view: 'front', base: 'frontStand', dur: 1400, mode: 'loop', thumbT: 0,
     frames: [
@@ -673,17 +756,10 @@ export const ANIMS = {
     }),
   },
   inchworm: {
-    base: 'stand', dur: 6000, mode: 'loop', pin: { joint: 'toeN', x: 70 }, thumbT: 0.4,
-    frames: [
-      { t: 0, p: {} },
-      { t: 0.18, p: { sp: 24, ch: 12, hd: 8, uaN: 4, faN: 2, uaF: 4, faF: 2, thN: 4, shN: 0, thF: 4, shF: 0 } },
-      { t: 0.32, p: { sp: 62, ch: 60, hd: 56, uaN: 46, faN: 46, uaF: 46, faF: 46, thN: -34, shN: -34, ftN: 40, thF: -34, shF: -34, ftF: 40 } },
-      { t: 0.46, p: { sp: 107, ch: 107, hd: 112, uaN: 0, faN: 0, uaF: 0, faF: 0, thN: -73, shN: -73, ftN: 10, thF: -73, shF: -73, ftF: 10 } },
-      { t: 0.56, p: { sp: 107, ch: 107, hd: 112, uaN: 0, faN: 0, uaF: 0, faF: 0, thN: -73, shN: -73, ftN: 10, thF: -73, shF: -73, ftF: 10 } },
-      { t: 0.7, p: { sp: 62, ch: 60, hd: 56, uaN: 46, faN: 46, uaF: 46, faF: 46, thN: -34, shN: -34, ftN: 40, thF: -34, shF: -34, ftF: 40 } },
-      { t: 0.84, p: { sp: 24, ch: 12, hd: 8, uaN: 4, faN: 2, uaF: 4, faF: 2, thN: 4, shN: 0, thF: 4, shF: 0 } },
-    ],
+    base: 'stand', dur: 8000, mode: 'loop', pin: { joint: 'toeN', x: 48 }, thumbT: 0.36,
+    frames: inchwormFrames(),
   },
+
   'cat-cow': {
     base: 'quad', dur: 4400, pin: { joint: 'kneeN', x: 78 },
     frames: [
@@ -731,12 +807,10 @@ export const ANIMS = {
     ],
   },
   'figure-4': {
-    base: 'hook', dur: 4400, pin: { joint: 'neck', x: 64 },
-    frames: [
-      { t: 0, p: { ch: -96, hd: -98, thF: 150, shF: 70, ftF: 100, thN: 100, shN: 205, ftN: 120, uaN: 110, faN: 111, uaF: 110, faF: 111 } },
-      { t: 1, p: { ch: -100, hd: -104, thF: 168, shF: 80, ftF: 110, thN: 114, shN: 220, ftN: 130, uaN: 115, faN: 115, uaF: 115, faF: 115 } },
-    ],
+    base: 'hook', dur: 4400, mode: 'loop', thumbT: 0.5, pin: { joint: 'neck', x: 64 },
+    frames: rep(figure4, { out: 0.45, pause: 0.1, n: 4 }),
   },
+
   'calf-stretch': {
     base: 'stand', dur: 4400, pin: { joint: 'ankleF', x: 62 }, props: wall(156),
     frames: [
