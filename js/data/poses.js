@@ -14,6 +14,212 @@ export const BASES = {
   frontStand: {sp:180,ch:180,hd:180, uaN:8,faN:4,uaF:-8,faF:-4, thN:3,shN:0,ftN:20, thF:-3,shF:0,ftF:-20, x:100, lift:0},
 };
 
+// ---------- tiny pose solver (keeps planted hands/feet still) ----------
+// Mirrors the FK of figure.js (side view, no offsets). Used at module load to derive limb angles
+// from contact constraints, so frames are authored as "where hands/feet are" rather than raw angles.
+const SEG = { sp: 22, ch: 24, ua: 24, fa: 22, th: 36, sh: 34, ft: 12 };
+const RADS = Math.PI / 180;
+function fk(P) {
+  const J = { hip: [0, 0] };
+  const at = (p, l, a) => [p[0] + l * Math.sin(a * RADS), p[1] + l * Math.cos(a * RADS)];
+  J.waist = at(J.hip, SEG.sp, P.sp); J.neck = at(J.waist, SEG.ch, P.ch);
+  for (const s of ['N', 'F']) {
+    J['elbow' + s] = at(J.neck, SEG.ua, P['ua' + s]); J['hand' + s] = at(J['elbow' + s], SEG.fa, P['fa' + s]);
+    J['knee' + s] = at(J.hip, SEG.th, P['th' + s]); J['ankle' + s] = at(J['knee' + s], SEG.sh, P['sh' + s]);
+    J['toe' + s] = at(J['ankle' + s], SEG.ft, P['ft' + s]);
+  }
+  return J;
+}
+/** Damped least squares: adjust `free` keys of pose p so that every constraint
+ *  {j, rel='hip', dx?, dy?} (J[j] − J[rel] = (dx,dy)) holds, staying close to p. → new pose (rounded). */
+function fit(p, cons, free) {
+  const q = { ...p };
+  const res = () => {
+    const J = fk(q), r = [];
+    for (const c of cons) {
+      const a = J[c.j], b = J[c.rel || 'hip'];
+      if (c.dx !== undefined) r.push(a[0] - b[0] - c.dx);
+      if (c.dy !== undefined) r.push(a[1] - b[1] - c.dy);
+    }
+    for (const k of free) r.push((q[k] - p[k]) * 0.02);
+    return r;
+  };
+  for (let it = 0; it < 60; it++) {
+    const r0 = res();
+    if (r0.slice(0, r0.length - free.length).every((v) => Math.abs(v) < 0.02)) break;
+    const Jm = free.map((k) => { const v = q[k]; q[k] = v + 0.01; const r1 = res(); q[k] = v; return r1.map((x, i) => (x - r0[i]) / 0.01); });
+    const n = free.length, A = [], g = [];
+    for (let i = 0; i < n; i++) {
+      A.push(free.map((_, j) => Jm[i].reduce((s2, x, m) => s2 + x * Jm[j][m], 0) + (i === j ? 1e-3 : 0)));
+      g.push(-Jm[i].reduce((s2, x, m) => s2 + x * r0[m], 0));
+    }
+    for (let i = 0; i < n; i++) { // gaussian elimination
+      let piv = i; for (let k = i + 1; k < n; k++) if (Math.abs(A[k][i]) > Math.abs(A[piv][i])) piv = k;
+      [A[i], A[piv]] = [A[piv], A[i]]; [g[i], g[piv]] = [g[piv], g[i]];
+      for (let k = i + 1; k < n; k++) { const f = A[k][i] / A[i][i]; for (let m = i; m < n; m++) A[k][m] -= f * A[i][m]; g[k] -= f * g[i]; }
+    }
+    const d = new Array(n).fill(0);
+    for (let i = n - 1; i >= 0; i--) { let s2 = g[i]; for (let m = i + 1; m < n; m++) s2 -= A[i][m] * d[m]; d[i] = s2 / A[i][i]; }
+    free.forEach((k, i) => { q[k] += Math.max(-20, Math.min(20, d[i])); });
+  }
+  for (const k of free) q[k] = Math.round(q[k] * 10) / 10;
+  return q;
+}
+const angOf = (dx, dy) => Math.atan2(dx, dy) / RADS;
+/** Analytic 2-link IK from point a to point b. side: 'back' (joint toward −x), 'front' (+x), 'up' (−y), 'down' (+y).
+ *  → [a1, a2] absolute segment angles. Unreachable targets are clamped (limb straight toward b). */
+function ik(a, b, l1, l2, side) {
+  const dx = b[0] - a[0], dy = b[1] - a[1];
+  const d = Math.min(l1 + l2 - 1e-6, Math.max(Math.abs(l1 - l2) + 1e-6, Math.hypot(dx, dy)));
+  const base = angOf(dx, dy);
+  const al = Math.acos((l1 * l1 + d * d - l2 * l2) / (2 * l1 * d)) / RADS;
+  const cand = [base + al, base - al].map((a1) => {
+    const e = [a[0] + l1 * Math.sin(a1 * RADS), a[1] + l1 * Math.cos(a1 * RADS)];
+    return { a1, e, a2: angOf(b[0] - e[0], b[1] - e[1]) };
+  });
+  const bend = (c) => (((c.a2 - c.a1) % 360) + 540) % 360 - 180; // + = elbow-type flexion, − = knee-type
+  const score = { back: (c) => c.e[0], front: (c) => -c.e[0], up: (c) => c.e[1], down: (c) => -c.e[1], elbow: (c) => -bend(c), knee: (c) => bend(c) }[side];
+  const c = score(cand[0]) <= score(cand[1]) ? cand[0] : cand[1];
+  return [r1(c.a1), r1(c.a2)];
+}
+const r1 = (v) => Math.round(v * 10) / 10;
+const add = (p, q) => [p[0] + q[0], p[1] + q[1]];
+const pick = (o, keys) => Object.fromEntries(keys.map((k) => [k, o[k]]));
+/** Build `n+1` keyframes of a 0→1 motion: pose(u) returns a full pose; frame times follow `ease` on u. */
+function sweep(pose, n, t0 = 0, t1 = 1, ease = 'linear') {
+  const out = [];
+  for (let i = 0; i <= n; i++) out.push({ t: +(t0 + ((t1 - t0) * i) / n).toFixed(4), p: pose(i / n), ease });
+  return out;
+}
+const smooth = (u) => 0.5 - 0.5 * Math.cos(Math.PI * u);
+const ALLK = ['sp', 'ch', 'hd', 'uaN', 'faN', 'uaF', 'faF', 'thN', 'shN', 'ftN', 'thF', 'shF', 'ftF'];
+const lerpP = (a, b, u) => Object.fromEntries(ALLK.map((k) => [k, (a[k] ?? 0) + ((b[k] ?? a[k] ?? 0) - (a[k] ?? 0)) * u]));
+const ARMS = ['uaN', 'faN', 'uaF', 'faF'];
+const LEGS = ['thN', 'shN', 'ftN', 'thF', 'shF', 'ftF'];
+
+/** Loop frames for one rep: pose(u), u = 0 start → 1 end of the movement. The first part of the cycle (`out`)
+ *  goes 0→1 (e.g. the slow lowering), a short pause, then 1→0 faster. */
+function rep(pose, { out = 0.52, pause = 0.06, n = 6, endPause = 0.04 } = {}) {
+  const f = [];
+  for (let i = 0; i <= n; i++) f.push({ t: +((out * i) / n).toFixed(4), p: pose(smooth(i / n)), ease: 'linear' });
+  const back = out + pause, end = 1 - endPause;
+  for (let i = 0; i <= n; i++) f.push({ t: +(back + ((end - back) * i) / n).toFixed(4), p: pose(smooth(1 - i / n)), ease: 'linear' });
+  return unwrap(f);
+}
+/** Make every angle continuous between consecutive frames (no 360° spins from ±180 wrap-around). */
+function unwrap(frames) {
+  for (let i = 1; i < frames.length; i++) {
+    const a = frames[i - 1].p, b = frames[i].p = { ...frames[i].p };
+    for (const k of ALLK) if (typeof a[k] === 'number' && typeof b[k] === 'number') { while (b[k] - a[k] > 180) b[k] -= 360; while (b[k] - a[k] < -180) b[k] += 360; }
+  }
+  return frames;
+}
+/** Bisection for f(x) = 0 on [a,b]. */
+function root(f, a, b) {
+  let fa = f(a);
+  for (let i = 0; i < 50; i++) { const m = (a + b) / 2, fm = f(m); if ((fm < 0) === (fa < 0)) { a = m; fa = fm; } else b = m; }
+  return (a + b) / 2;
+}
+/** Push-up family: rigid body pivoting on `pivot` (toes or knees); hands planted at height `dy` relative to
+ *  the pivot (negative = higher, e.g. on a chair), directly under the shoulders at the top; chest stops `gap`
+ *  above the hands at the bottom; `hx` shifts the hands forward (+) / back (−) of the shoulders. */
+function pushup(o = {}) {
+  const { pivot = 'toeN', dy = 0, gap = 9, hx = 0, hd = 5, legs = (th) => ({ thN: th, shN: th, ftN: 10, thF: th, shF: th, ftF: 10 }) } = o;
+  const body = (th, arms) => ({ sp: th, ch: th, hd: th + hd, ...legs(th - 180), ...arms });
+  const rel = (P, j, k) => { const J = fk(P); return J[j][k] - J[pivot][k]; };
+  const thTop = root((th) => rel(body(th, { uaN: 0, faN: 0, uaF: 0, faF: 0 }), 'handN', 1) - dy, 60, 140);
+  const D = rel(body(thTop, { uaN: 0, faN: 0, uaF: 0, faF: 0 }), 'handN', 0) + hx;
+  const thBot = root((th) => rel(body(th, {}), 'neck', 1) - (dy - gap), 60, 140);
+  const cache = new Map();
+  const gen = (u) => {
+    const key = u.toFixed(4);
+    if (cache.has(key)) return cache.get(key);
+    const th = thTop + (thBot - thTop) * u;
+    const P = body(th, {});
+    const J = fk(P);
+    const hand = add(J[pivot], [D, dy]);
+    const [ua, fa] = ik(J.neck, hand, SEG.ua, SEG.fa, 'elbow');
+    const out = { ...P, uaN: ua, faN: fa, uaF: ua, faF: fa };
+    cache.set(key, out);
+    return out;
+  };
+  gen.D = D;
+  return gen;
+}
+
+/** Glute bridge: shoulders + head stay on the floor, feet planted; hips rise by `H(u)` until shoulders–hips–knees
+ *  form one line. `single`: the free (far) leg extends in line with its thigh. */
+function bridge(single = false) {
+  const neck = [0, 171], HTOP = 16;
+  const hipAt = (H) => { const y = 172 - H; return [neck[0] + Math.sqrt(46 * 46 - (y - neck[1]) ** 2), y]; };
+  const hT = hipAt(HTOP), dirT = [(hT[0] - neck[0]) / 46, (hT[1] - neck[1]) / 46];
+  const kT = [hT[0] + 36 * dirT[0], hT[1] + 36 * dirT[1]];
+  const ankY = 176, c = (ankY - kT[1]) / 34;
+  const ank = [kT[0] + 34 * Math.sqrt(1 - c * c), 0]; // shin slightly forward of vertical at the top
+  ank[1] = kT[1] + Math.sqrt(34 * 34 - (ank[0] - kT[0]) ** 2);
+  return (u) => {
+    const H = 0.5 + (HTOP - 0.5) * u;
+    const hip = hipAt(H);
+    const t = angOf(neck[0] - hip[0], neck[1] - hip[1]);
+    const [th, sh] = ik(hip, ank, SEG.th, SEG.sh, 'up');
+    const P = { sp: r1(t), ch: r1(t), hd: -90, uaN: 90, faN: 90, uaF: 90, faF: 90, thN: th, shN: sh, ftN: 90, thF: th, shF: sh, ftF: 90 };
+    if (single) Object.assign(P, { thF: th, shF: th - 4 * (1 - u), ftF: th + 30 });
+    return P;
+  };
+}
+
+/** Split stance (side view): front ankle at (0,176) planted, hip sinks straight down from `top` to `bot` (y) at x = hipX.
+ *  `back(u)` → {ankle:[x,y], ft} of the rear foot (planted toes or instep on a bench). Torso stays tall. */
+function splitStance({ hipX = -31, top = 116, bot = 142, back, lean = 0, arms = { uaN: 6, faN: 14, uaF: 6, faF: 14 } }) {
+  return (u) => {
+    const hip = [hipX, top + (bot - top) * u];
+    const [thN, shN] = ik(hip, [0, 176], SEG.th, SEG.sh, 'knee');
+    const b = back(u);
+    const [thF, shF] = ik(hip, b.ankle, SEG.th, SEG.sh, 'knee');
+    const sp = 180 - lean * u;
+    return { sp, ch: sp, hd: 180, ...arms, thN, shN, ftN: 90, thF, shF, ftF: r1(b.ft) };
+  };
+}
+const toeBack = (toeX, ft0, ft1) => (u) => {
+  const ft = ft0 + (ft1 - ft0) * u;
+  return { ft, ankle: [toeX - SEG.ft * Math.sin(ft * RADS), 177 - SEG.ft * Math.cos(ft * RADS)] };
+};
+
+/** Wall push-up: straight body leaning from the toes, hands fixed on the wall at `hand` (relative to the near toe). */
+function wallPush(hand = [68, -86]) {
+  const body = (th) => ({ sp: th, ch: th, hd: th + 4, thN: th - 180, shN: th - 180, ftN: 90, thF: th - 180, shF: th - 180, ftF: 90 });
+  const rel = (th) => { const J = fk(body(th)); return [J.neck[0] - J.toeN[0], J.neck[1] - J.toeN[1]]; };
+  const thTop = root((th) => { const n = rel(th); return Math.hypot(hand[0] - n[0], hand[1] - n[1]) - 45; }, 120, 179);
+  const thBot = root((th) => hand[0] - rel(th)[0] - 13, 120, 179);
+  return (u) => {
+    const th = thTop + (thBot - thTop) * u;
+    const P = body(th), J = fk(P);
+    const [ua, fa] = ik(J.neck, add(J.toeN, hand), SEG.ua, SEG.fa, 'elbow');
+    return { ...P, uaN: ua, faN: fa, uaF: ua, faF: fa };
+  };
+}
+
+/** Rigid body (heels planted) rotating about the near ankle; hands fixed at `hand` (relative to the ankle).
+ *  The pose at u is found by scanning body angles from `th0` toward `th1` for the first one where the
+ *  shoulder–hand distance equals d(u). `legs(th)` maps the spine angle to leg/foot angles. */
+function leanRow({ hand, th0, th1, dBot = 45, dTop = 15, legs, side = 'elbow', hd = 0 }) {
+  const body = (th) => ({ sp: th, ch: th, hd: th + hd, ...legs(th) });
+  const dist = (th) => { const J = fk(body(th)); return Math.hypot(J.ankleN[0] + hand[0] - J.neck[0], J.ankleN[1] + hand[1] - J.neck[1]); };
+  const solveTh = (d) => {
+    const n = 400;
+    for (let i = 0; i < n; i++) {
+      const a = th0 + ((th1 - th0) * i) / n, b = th0 + ((th1 - th0) * (i + 1)) / n;
+      if ((dist(a) - d) * (dist(b) - d) <= 0) return root((x) => dist(x) - d, a, b);
+    }
+    return th1;
+  };
+  return (u) => {
+    const P = body(solveTh(dBot + (dTop - dBot) * u)), J = fk(P);
+    const [ua, fa] = ik(J.neck, add(J.ankleN, hand), SEG.ua, SEG.fa, side);
+    return { ...P, uaN: ua, faN: fa, uaF: ua, faF: fa };
+  };
+}
+
 // ---------- props (drawn behind the figure) ----------
 const G = 180;
 /** Chair seen from the side. x = seat left edge, seat at height h above the floor; backrest on the `back` side. */
@@ -35,6 +241,71 @@ const backpack = (joint = 'handN') => ({ joint, t: 'rect', w: 15, h: 17, dx: -7.
 // ---------- shared poses ----------
 const ARMS_TEMPLES = { uaN: -150, faN: -20, uaF: -150, faF: -20 };
 const GUARD = { uaN: 25, faN: 150, uaF: 25, faF: 150 }; // standing, hands in front of chest
+
+const PU = {
+  std: pushup({ gap: 10 }),
+  wide: pushup({ gap: 10, hx: 3 }),
+  diamond: pushup({ gap: 12, hx: -5 }),
+  knee: pushup({ pivot: 'kneeN', dy: 2, gap: 13, legs: (th) => ({ thN: th, shN: -100, ftN: -150, thF: th, shF: -100, ftF: -150 }) }),
+  incline: pushup({ dy: -39, gap: 16, hx: 5 }),
+  decline: pushup({ dy: 42, gap: 19, hd: 18, legs: (th) => ({ thN: th, shN: th, ftN: th + 90, thF: th, shF: th, ftF: th + 90 }) }),
+};
+
+/** Burpee keyframes with the hands planted from the squat-down until the feet are back under the body:
+ *  the root x of every hands-down pose is solved so that the near hand stays at the same floor spot. */
+function burpeeFrames(full) {
+  const S = { ...BASES.stand };
+  const lowY = (P) => { const J = fk(P); return Math.max(J.handN[1] + 3, J.toeN[1] + 3, J.ankleN[1] + 4, J.kneeN[1] + 5); };
+  // crouch: hands on the floor just in front of the feet
+  const crouchBase = { ...S, sp: 128, ch: 118, hd: 124, thN: 108, shN: -30, ftN: 90, thF: 108, shF: -30, ftF: 90 };
+  const Jc = fk(crouchBase), floorC = Jc.ankleN[1] + 4;
+  const handC = [Jc.ankleN[0] + 20, floorC - 3];
+  const [cua, cfa] = ik(Jc.neck, handC, SEG.ua, SEG.fa, 'elbow');
+  const crouch = { ...crouchBase, uaN: cua, faN: cfa, uaF: cua, faF: cfa };
+  const plank = { ...BASES.plank };
+  const PU0 = PU.std(0);
+  const xStand = 92, xC = xStand; // feet do not move between stand and crouch (same leg root)
+  const handX = (P, x) => fk(P).handN[0] + x;
+  const hx = handX(crouch, xC);
+  const at = (P) => ({ ...P, x: +(hx - fk(P).handN[0]).toFixed(2) });
+  void lowY;
+  // jump the feet back/in: body angles blend, shoulders stay over the planted hands, feet slightly airborne mid-way
+  const rel = (P) => { const J = fk(P); return [J.handN[0] - J.neck[0], J.handN[1] - J.neck[1]]; };
+  const rc = rel(crouch), rp = rel(PU0);
+  const hop = (A, B, ra, rb, t0, t1, n = 3) => {
+    const out = [];
+    for (let i = 1; i < n; i++) {
+      const u = i / n, P = lerpP(A, B, u), tk = Math.sin(Math.PI * u);
+      P.sp -= 26 * tk; P.ch -= 26 * tk; P.hd -= 20 * tk; // hips pop up while the legs travel
+      // hands are the support: keep the feet airborne by swinging the shins back if they would touch down
+      let J = fk(P);
+      const floor = J.handN[1];
+      for (const sd of ['N', 'F']) {
+        let k = 0;
+        while (k++ < 40 && fk(P)['toe' + sd][1] > floor - 7) { P['sh' + sd] -= 4; P['ft' + sd] = P['sh' + sd] + 70; }
+      }
+      J = fk(P);
+      if (J.kneeN[1] > floor - 4) { P.thN = P.thF = P.thN + 12; }
+      out.push({ t: +(t0 + ((t1 - t0) * i) / n).toFixed(4), p: at(P), ease: 'linear' });
+    }
+    out.push({ t: t1, p: at(B), ease: 'linear' });
+    return out;
+  };
+  const tC = full ? 0.12 : 0.15, tP = full ? 0.22 : 0.3, tP2 = full ? 0.44 : 0.45, tC2 = full ? 0.55 : 0.62;
+  const f = [{ t: 0, p: { ...S, x: xStand } }, { t: tC, p: at(crouch) }, ...hop(crouch, PU0, rc, rp, tC, tP)];
+  if (full) for (let i = 1; i <= 6; i++) { const u = i <= 3 ? i / 3 : (6 - i) / 3; f.push({ t: +(tP + ((tP2 - tP) * i) / 6).toFixed(4), p: at(PU.std(smooth(u))), ease: 'linear' }); }
+  else f.push({ t: tP2, p: at(PU0) });
+  f.push(...hop(PU0, crouch, rp, rc, tP2, tC2));
+  if (full) {
+    f.push({ t: 0.7, p: { ...S, x: xStand, sp: 176, thN: 2, shN: -2, ftN: 40, thF: 2, shF: -2, ftF: 40, uaN: 150, faN: 160, uaF: 150, faF: 160 }, ease: 'out' });
+    f.push({ t: 0.78, p: { ...S, x: xStand, sp: 180, thN: 4, shN: -2, ftN: 30, thF: 4, shF: -2, ftF: 30, uaN: 165, faN: 172, uaF: 165, faF: 172, lift: 12 }, ease: 'out' });
+    f.push({ t: 0.88, p: { ...S, x: xStand, sp: 172, ch: 174, thN: 30, shN: -12, thF: 30, shF: -12, uaN: 30, faN: 50, uaF: 30, faF: 50 }, ease: 'in' });
+  } else {
+    f.push({ t: 0.82, p: { ...S, x: xStand } });
+  }
+  void plank;
+  return f;
+}
 
 /** @typedef Anim { view?, base, dur, mode?, hold?, pin?, props?, attach?, frames:[{t, p, ease?}], thumbT? } */
 /** @type {Record<string, Anim>} */
@@ -80,9 +351,9 @@ export const ANIMS = {
     base: 'supine', dur: 3600, mode: 'loop', pin: { joint: 'hip', x: 105 }, thumbT: 0.25,
     frames: [
       { t: 0, p: { uaN: 180, faN: 180, uaF: 180, faF: 180, thN: 180, shN: 90, ftN: 130, thF: 180, shF: 90, ftF: 130 } },
-      { t: 0.25, p: { uaN: -96, faN: -96, uaF: 180, faF: 180, thN: 180, shN: 90, ftN: 130, thF: 98, shF: 98, ftF: 120 } },
+      { t: 0.25, p: { uaN: 266, faN: 266, uaF: 180, faF: 180, thN: 180, shN: 90, ftN: 130, thF: 98, shF: 98, ftF: 120 } },
       { t: 0.5, p: { uaN: 180, faN: 180, uaF: 180, faF: 180, thN: 180, shN: 90, ftN: 130, thF: 180, shF: 90, ftF: 130 } },
-      { t: 0.75, p: { uaN: 180, faN: 180, uaF: -96, faF: -96, thN: 98, shN: 98, ftN: 120, thF: 180, shF: 90, ftF: 130 } },
+      { t: 0.75, p: { uaN: 180, faN: 180, uaF: 266, faF: 266, thN: 98, shN: 98, ftN: 120, thF: 180, shF: 90, ftF: 130 } },
     ],
   },
   'bicycle-crunch': {
@@ -138,50 +409,32 @@ export const ANIMS = {
   },
   // ======================= PUSH =======================
   'wall-pushup': {
-    base: 'stand', dur: 2600, pin: { joint: 'toeN', x: 76 }, props: wall(148),
-    frames: [
-      { t: 0, p: { sp: 164, ch: 164, hd: 168, thN: -22, shN: -22, ftN: 90, thF: -22, shF: -22, ftF: 90, uaN: 65, faN: 67, uaF: 65, faF: 67 } },
-      { t: 1, p: { sp: 146, ch: 146, hd: 152, thN: -34, shN: -34, ftN: 90, thF: -34, shF: -34, ftF: 90, uaN: 5, faN: 141, uaF: 5, faF: 141 } },
-    ],
+    base: 'stand', dur: 2800, mode: 'loop', thumbT: 0.55, pin: { joint: 'toeN', x: 76 }, props: wall(148),
+    frames: rep(wallPush([68, -86])),
   },
   'incline-pushup': {
-    base: 'plank', dur: 2600, pin: { joint: 'handN', x: 148 }, props: chair(136, 36, 'right'),
-    frames: [
-      { t: 0, p: { sp: 131, ch: 131, hd: 135, thN: -52, shN: -52, ftN: 34, thF: -52, shF: -52, ftF: 34, uaN: 4, faN: 4, uaF: 4, faF: 4 } },
-      { t: 1, p: { sp: 113, ch: 113, hd: 119, thN: -65, shN: -65, ftN: 24, thF: -65, shF: -65, ftF: 24, uaN: -80, faN: 40, uaF: -80, faF: 40 } },
-    ],
+    base: 'plank', dur: 2800, mode: 'loop', thumbT: 0.55, pin: { joint: 'handN', x: 146 }, props: chair(134, 36, 'right'),
+    frames: rep(PU.incline),
   },
   'knee-pushup': {
-    base: 'plank', dur: 2400, pin: { joint: 'handN', x: 144 },
-    frames: [
-      { t: 0, p: { sp: 124, ch: 124, hd: 128, thN: -60, shN: -98, ftN: -150, thF: -60, shF: -98, ftF: -150 } },
-      { t: 1, p: { sp: 104, ch: 104, hd: 110, thN: -77, shN: -98, ftN: -150, thF: -77, shF: -98, ftF: -150, uaN: -80, faN: 40, uaF: -80, faF: 40 } },
-    ],
+    base: 'plank', dur: 2600, mode: 'loop', thumbT: 0.55, pin: { joint: 'handN', x: 146 },
+    frames: rep(PU.knee),
   },
   pushup: {
-    base: 'plank', dur: 2600, pin: { joint: 'handN', x: 138 },
-    frames: [{ t: 0, p: {} }, { t: 1, p: { sp: 98, ch: 98, hd: 104, thN: -88, shN: -88, thF: -88, shF: -88, uaN: -80, faN: 40, uaF: -80, faF: 40 } }],
+    base: 'plank', dur: 2800, mode: 'loop', thumbT: 0.55, pin: { joint: 'handN', x: 142 },
+    frames: rep(PU.std),
   },
   'wide-pushup': {
-    base: 'plank', dur: 2600, pin: { joint: 'handN', x: 142 },
-    frames: [
-      { t: 0, p: { uaN: 8, faN: 8, uaF: 8, faF: 8 } },
-      { t: 1, p: { sp: 97, ch: 97, hd: 103, thN: -87, shN: -87, thF: -87, shF: -87, uaN: -62, faN: 68, uaF: -62, faF: 68 } },
-    ],
+    base: 'plank', dur: 2800, mode: 'loop', thumbT: 0.55, pin: { joint: 'handN', x: 144 },
+    frames: rep(PU.wide),
   },
   'diamond-pushup': {
-    base: 'plank', dur: 2600, pin: { joint: 'handN', x: 134 },
-    frames: [
-      { t: 0, p: { uaN: -8, faN: -6, uaF: -8, faF: -6 } },
-      { t: 1, p: { sp: 99, ch: 99, hd: 104, thN: -86, shN: -86, thF: -86, shF: -86, uaN: -98, faN: 22, uaF: -98, faF: 22 } },
-    ],
+    base: 'plank', dur: 2800, mode: 'loop', thumbT: 0.55, pin: { joint: 'handN', x: 138 },
+    frames: rep(PU.diamond),
   },
   'decline-pushup': {
-    base: 'plank', dur: 2600, pin: { joint: 'handN', x: 150 }, props: chair(20, 40, 'left', 36),
-    frames: [
-      { t: 0, p: { sp: 86, ch: 86, hd: 92, thN: -94, shN: -94, ftN: 0, thF: -94, shF: -94, ftF: 0, uaN: 0, faN: 0, uaF: 0, faF: 0 } },
-      { t: 1, p: { sp: 74, ch: 74, hd: 80, thN: -106, shN: -106, ftN: -10, thF: -106, shF: -106, ftF: -10, uaN: -68, faN: 56, uaF: -68, faF: 56 } },
-    ],
+    base: 'plank', dur: 2800, mode: 'loop', thumbT: 0.55, pin: { joint: 'handN', x: 156 }, props: chair(Math.round(156 - PU.decline.D) - 16, 40, 'left', 30),
+    frames: rep(PU.decline),
   },
   'pike-pushup': {
     base: 'plank', dur: 2600, pin: { joint: 'handN', x: 128 },
@@ -213,36 +466,46 @@ export const ANIMS = {
     ],
   },
   'reverse-snow-angel': {
-    base: 'prone', dur: 3200, pin: { joint: 'hip', x: 96 }, thumbT: 0.25,
-    frames: [
-      { t: 0, p: { ch: 98, hd: 100, uaN: -100, faN: -100, uaF: -100, faF: -100 } },
-      { t: 0.5, p: { ch: 99, hd: 101, uaN: -118, faN: -270, uaF: -118, faF: -270 } },
-      { t: 1, p: { ch: 99, hd: 101, uaN: -254, faN: -254, uaF: -254, faF: -254 } },
-    ],
+    base: 'prone', dur: 3600, mode: 'loop', thumbT: 0.25, pin: { joint: 'hip', x: 96 },
+    frames: rep((u) => {
+      const phi = Math.PI * u, J = fk({ ...BASES.prone, ch: 99, hd: 101 });
+      const hand = add(J.neck, [-44 * Math.cos(phi), -5 - 10 * Math.sin(phi)]);
+      const [ua, fa] = ik(J.neck, hand, SEG.ua, SEG.fa, 'elbow');
+      return { ...BASES.prone, ch: 99, hd: 101, uaN: ua, faN: fa, uaF: ua, faF: fa };
+    }, { out: 0.45, pause: 0.05, n: 8 }),
   },
+
   'towel-row': {
-    base: 'stand', dur: 2600, pin: { joint: 'ankleN', x: 172 },
-    props: [{ t: 'rect', x: 150, y: 20, w: 5, h: 160, r: 1 }, { t: 'circle', cx: 149, cy: 108, r: 3 }],
-    frames: [
-      { t: 0, p: { sp: 211, ch: 211, hd: 207, thN: 31, shN: 31, ftN: 112, thF: 31, shF: 31, ftF: 112, uaN: 46, faN: 46, uaF: 46, faF: 46 } },
-      { t: 1, p: { sp: 198, ch: 198, hd: 192, thN: 18, shN: 18, ftN: 102, thF: 18, shF: 18, ftF: 102, uaN: -6, faN: 34, uaF: -6, faF: 34 } },
-    ],
+    // towel looped around the door handle; straight body leaning back from planted heels, chest pulled to the door
+    base: 'stand', dur: 2800, mode: 'loop', thumbT: 0.45, pin: { joint: 'ankleN', x: 120 },
+    props: [{ t: 'rect', x: 150, y: 20, w: 5, h: 160, r: 1 }, { t: 'circle', cx: 148, cy: 108, r: 3 }],
+    tethers: [{ x: 148, y: 108, joint: 'handN', w: 3.5 }],
+    frames: rep((u) => {
+      const lean = 26 - 12 * u, sp = 180 + lean;
+      const P = { sp, ch: sp - 2, hd: sp - 6, thN: lean, shN: lean, ftN: 90, thF: lean, shF: lean, ftF: 90 };
+      const J = fk(P), aim = angOf(148 - 120 - (J.neck[0] - J.ankleN[0]), 108 - 176 - (J.neck[1] - J.ankleN[1]));
+      const straight = [aim, aim];
+      const bent = ik(J.neck, add(J.neck, [16, 10]), SEG.ua, SEG.fa, 'elbow');
+      const ua = straight[0] + (bent[0] - straight[0]) * u, fa = straight[1] + (bent[1] - straight[1]) * u;
+      return { ...P, uaN: ua, faN: fa, uaF: ua, faF: fa };
+    }, { out: 0.4, pause: 0.12 }),
   },
   'table-row': {
-    base: 'supine', dur: 2600, pin: { joint: 'toeN', x: 168 },
+    base: 'supine', dur: 2800, mode: 'loop', thumbT: 0.45, pin: { joint: 'ankleN', x: 172 },
     props: [{ t: 'rect', x: 0, y: 92, w: 86, h: 6, r: 2 }, { t: 'line', x1: 8, y1: 98, x2: 8, y2: 180, w: 4 }, { t: 'line', x1: 80, y1: 98, x2: 80, y2: 180, w: 4 }],
-    frames: [
-      { t: 0, p: { sp: -109, ch: -109, hd: -113, thN: 71, shN: 71, ftN: 160, thF: 71, shF: 71, ftF: 160, uaN: 146, faN: 146, uaF: 146, faF: 146 } },
-      { t: 1, p: { sp: -124, ch: -124, hd: -128, thN: 56, shN: 56, ftN: 146, thF: 56, shF: 56, ftF: 146, uaN: 66, faN: 195, uaF: 66, faF: 195 } },
-    ],
+    frames: rep(leanRow({ hand: [-89, -79], th0: -95, th1: -150, dBot: 43, dTop: 21, hd: -4, legs: (th) => ({ thN: th + 180, shN: th + 180, ftN: th + 270, thF: th + 180, shF: th + 180, ftF: th + 270 }) }), { out: 0.4, pause: 0.12 }),
   },
   'backpack-row': {
-    base: 'stand', dur: 2600, pin: { joint: 'ankleN', x: 88 }, props: chair(126, 36, 'right'), attach: [backpack('handN')],
-    frames: [
-      { t: 0, p: { sp: 104, ch: 104, hd: 112, thN: 12, shN: -6, thF: -14, shF: -22, ftF: 70, uaN: 2, faN: 2, uaF: 17, faF: 17 } },
-      { t: 1, p: { sp: 104, ch: 106, hd: 112, thN: 12, shN: -6, thF: -14, shF: -22, ftF: 70, uaN: -128, faN: 4, uaF: 17, faF: 17 } },
-    ],
+    base: 'stand', dur: 2800, mode: 'loop', thumbT: 0.45, pin: { joint: 'ankleN', x: 88 }, props: chair(126, 36, 'right'), attach: [backpack('handN')],
+    frames: rep((u) => {
+      const P = { ...BASES.stand, sp: 104, ch: 104, hd: 112, thN: 12, shN: -6, ftN: 90, thF: -14, shF: -22, ftF: 70, uaF: 17, faF: 17 };
+      const J = fk(P);
+      const hang = add(J.neck, [2, 44]), pulled = add(J.waist, [4, 8]);
+      const [ua, fa] = ik(J.neck, [hang[0] + (pulled[0] - hang[0]) * u, hang[1] + (pulled[1] - hang[1]) * u], SEG.ua, SEG.fa, 'elbow');
+      return { ...P, uaN: ua, faN: fa };
+    }, { out: 0.38, pause: 0.12 }),
   },
+
   'backpack-curl': {
     base: 'stand', dur: 2400, pin: { joint: 'ankleN', x: 96 }, attach: [backpack('handN')],
     frames: [
@@ -291,26 +554,29 @@ export const ANIMS = {
     ],
   },
   'split-squat': {
-    base: 'stand', dur: 2600, pin: { joint: 'ankleN', x: 122 },
-    frames: [
-      { t: 0, p: { thN: 32, shN: 10, ftN: 90, thF: -36, shF: -42, ftF: 26, uaN: 0, faN: 4, uaF: 0, faF: 4 } },
-      { t: 1, p: { sp: 178, thN: 78, shN: -11, ftN: 90, thF: -3, shF: -100, ftF: 1, uaN: 4, faN: 8, uaF: 4, faF: 8 } },
-    ],
+    base: 'stand', dur: 2800, mode: 'loop', thumbT: 0.5, pin: { joint: 'ankleN', x: 128 },
+    frames: rep(splitStance({ hipX: -34, top: 122, bot: 139, back: toeBack(-74, 58, 14) }), { out: 0.5, pause: 0.06 }),
   },
   'reverse-lunge': {
-    base: 'stand', dur: 2800, pin: { joint: 'ankleN', x: 122 },
-    frames: [
-      { t: 0, p: {} },
-      { t: 0.45, p: { thN: 22, shN: -6, thF: -20, shF: -56, ftF: 30, uaN: 14, faN: 30, uaF: 14, faF: 30 } },
-      { t: 1, p: { sp: 178, thN: 78, shN: -11, ftN: 90, thF: -3, shF: -100, ftF: 1, uaN: 4, faN: 8, uaF: 4, faF: 8 } },
-    ],
+    base: 'stand', dur: 3200, mode: 'loop', thumbT: 0.42, pin: { joint: 'ankleN', x: 128 },
+    frames: (() => {
+      const L = splitStance({ hipX: -34, top: 122, bot: 139, back: toeBack(-74, 58, 14) });
+      const stand = { ...BASES.stand, uaN: 4, faN: 8, uaF: 4, faF: 8 };
+      return [
+        { t: 0, p: stand },
+        { t: 0.16, p: { ...stand, sp: 178, ch: 178, thN: 10, shN: 0, thF: -14, shF: -48, ftF: 30 } },
+        { t: 0.26, p: L(0.25) },
+        { t: 0.42, p: L(1) },
+        { t: 0.52, p: L(1) },
+        { t: 0.66, p: L(0.3) },
+        { t: 0.8, p: { ...stand, sp: 178, ch: 178, thN: 10, shN: 0, thF: -14, shF: -48, ftF: 30 } },
+        { t: 0.92, p: stand },
+      ];
+    })(),
   },
   'bulgarian-split-squat': {
-    base: 'stand', dur: 2800, pin: { joint: 'ankleN', x: 136 }, props: chair(26, 36, 'left'),
-    frames: [
-      { t: 0, p: { thN: 24, shN: 14, ftN: 90, thF: -56, shF: -80, ftF: -110, uaN: 0, faN: 6, uaF: 0, faF: 6 } },
-      { t: 1, p: { sp: 174, ch: 176, thN: 77, shN: 15, ftN: 90, thF: -37, shF: -143, ftF: -110, uaN: 4, faN: 10, uaF: 4, faF: 10 } },
-    ],
+    base: 'stand', dur: 3000, mode: 'loop', thumbT: 0.5, pin: { joint: 'ankleN', x: 140 }, props: chair(30, 36, 'left'),
+    frames: rep(splitStance({ hipX: -30, top: 112, bot: 140, lean: 8, back: () => ({ ankle: [-84, 136], ft: -104 }) }), { out: 0.5, pause: 0.06 }),
   },
   'side-lunge': {
     view: 'front', base: 'frontStand', dur: 2800, pin: { joint: 'ankleF', x: 64 },
@@ -320,27 +586,21 @@ export const ANIMS = {
     ],
   },
   'wall-sit': {
-    base: 'stand', dur: 3500, hold: true, pin: { joint: 'hip', x: 66 }, props: wall(54, 'left'),
+    base: 'stand', dur: 3500, hold: true, pin: { joint: 'hip', x: 62 }, props: wall(54, 'left'),
     frames: [{ t: 0, p: { sp: 180, ch: 180, hd: 182, thN: 90, shN: 0, thF: 90, shF: 0, uaN: 90, faN: 92, uaF: 90, faF: 92 } }],
   },
   'glute-bridge': {
-    base: 'hook', dur: 2600, pin: { joint: 'ankleN', x: 148 },
-    frames: [
-      { t: 0, p: { thN: 128, shN: 38, ftN: 90, thF: 128, shF: 38, ftF: 90 } },
-      { t: 1, p: { sp: -62, ch: -72, hd: -88, thN: 96, shN: 18, ftN: 90, thF: 96, shF: 18, ftF: 90, uaN: 98, faN: 98, uaF: 98, faF: 98 } },
-    ],
+    base: 'hook', dur: 2800, mode: 'loop', thumbT: 0.42, pin: { joint: 'ankleN', x: 150 },
+    frames: rep(bridge(), { out: 0.36, pause: 0.16, endPause: 0.06 }),
   },
   'single-leg-bridge': {
-    base: 'hook', dur: 2600, pin: { joint: 'ankleN', x: 148 },
-    frames: [
-      { t: 0, p: { thN: 128, shN: 38, ftN: 90, thF: 128, shF: 128, ftF: 150 } },
-      { t: 1, p: { sp: -62, ch: -72, hd: -88, thN: 96, shN: 18, ftN: 90, thF: 96, shF: 96, ftF: 120, uaN: 98, faN: 98, uaF: 98, faF: 98 } },
-    ],
+    base: 'hook', dur: 2800, mode: 'loop', thumbT: 0.42, pin: { joint: 'ankleN', x: 150 },
+    frames: rep(bridge(true), { out: 0.36, pause: 0.16, endPause: 0.06 }),
   },
   'single-leg-rdl': {
     base: 'stand', dur: 3000, pin: { joint: 'ankleN', x: 104 },
     frames: [
-      { t: 0, p: { thF: -8, shF: -18, ftF: 60, uaN: 4, faN: 4, uaF: 4, faF: 4 } },
+      { t: 0, p: { thF: -6, shF: -34, ftF: 50, uaN: 4, faN: 4, uaF: 4, faF: 4 } },
       { t: 1, p: { sp: 98, ch: 98, hd: 104, thN: 14, shN: -6, thF: -94, shF: -96, ftF: 0, uaN: 4, faN: 2, uaF: 4, faF: 2 } },
     ],
   },
@@ -398,38 +658,19 @@ export const ANIMS = {
     ],
   },
   'half-burpee': {
-    base: 'stand', dur: 3200, mode: 'loop', thumbT: 0.45,
-    frames: [
-      { t: 0, p: { x: 92 } },
-      { t: 0.22, p: { x: 92, sp: 120, ch: 112, hd: 120, thN: 98, shN: -40, ftN: 70, thF: 98, shF: -40, ftF: 70, uaN: 10, faN: 10, uaF: 10, faF: 10 } },
-      { t: 0.4, p: { x: 76, sp: 107, ch: 107, hd: 112, thN: -73, shN: -73, ftN: 10, thF: -73, shF: -73, ftF: 10, uaN: 0, faN: 0, uaF: 0, faF: 0 } },
-      { t: 0.55, p: { x: 76, sp: 107, ch: 107, hd: 112, thN: -73, shN: -73, ftN: 10, thF: -73, shF: -73, ftF: 10, uaN: 0, faN: 0, uaF: 0, faF: 0 } },
-      { t: 0.75, p: { x: 92, sp: 120, ch: 112, hd: 120, thN: 98, shN: -40, ftN: 70, thF: 98, shF: -40, ftF: 70, uaN: 10, faN: 10, uaF: 10, faF: 10 } },
-    ],
+    base: 'stand', dur: 3400, mode: 'loop', thumbT: 0.47, frames: burpeeFrames(false),
   },
   burpee: {
-    base: 'stand', dur: 3600, mode: 'loop', thumbT: 0.42,
-    frames: [
-      { t: 0, p: { x: 92 } },
-      { t: 0.16, p: { x: 92, sp: 120, ch: 112, hd: 120, thN: 98, shN: -40, ftN: 70, thF: 98, shF: -40, ftF: 70, uaN: 10, faN: 10, uaF: 10, faF: 10 } },
-      { t: 0.3, p: { x: 76, sp: 107, ch: 107, hd: 112, thN: -73, shN: -73, ftN: 10, thF: -73, shF: -73, ftF: 10, uaN: 0, faN: 0, uaF: 0, faF: 0 } },
-      { t: 0.42, p: { x: 76, sp: 92, ch: 92, hd: 98, thN: -88, shN: -88, ftN: 10, thF: -88, shF: -88, ftF: 10, uaN: -70, faN: 75, uaF: -70, faF: 75 } },
-      { t: 0.54, p: { x: 76, sp: 107, ch: 107, hd: 112, thN: -73, shN: -73, ftN: 10, thF: -73, shF: -73, ftF: 10, uaN: 0, faN: 0, uaF: 0, faF: 0 } },
-      { t: 0.68, p: { x: 92, sp: 120, ch: 112, hd: 120, thN: 98, shN: -40, ftN: 70, thF: 98, shF: -40, ftF: 70, uaN: 10, faN: 10, uaF: 10, faF: 10 } },
-      { t: 0.8, p: { x: 92, sp: 178, thN: 2, shN: -2, ftN: 40, thF: 2, shF: -2, ftF: 40, uaN: 136, faN: 146, uaF: 136, faF: 146, lift: 0 }, ease: 'out' },
-      { t: 0.88, p: { x: 92, sp: 180, thN: 4, shN: -2, ftN: 30, thF: 4, shF: -2, ftF: 30, uaN: 140, faN: 148, uaF: 140, faF: 148, lift: 8 }, ease: 'out' },
-    ],
+    base: 'stand', dur: 3800, mode: 'loop', thumbT: 0.45, frames: burpeeFrames(true),
   },
 
   // ======================= MOBILITY =======================
   'arm-circles': {
-    view: 'front', base: 'frontStand', dur: 1100, mode: 'loop', thumbT: 0,
-    frames: [
-      { t: 0, p: { uaN: 84, faN: 84, uaF: -84, faF: -84 }, ease: 'linear' },
-      { t: 0.25, p: { uaN: 92, faN: 104, uaF: -92, faF: -104 }, ease: 'linear' },
-      { t: 0.5, p: { uaN: 100, faN: 100, uaF: -100, faF: -100 }, ease: 'linear' },
-      { t: 0.75, p: { uaN: 92, faN: 80, uaF: -92, faF: -80 }, ease: 'linear' },
-    ],
+    view: 'front', base: 'frontStand', dur: 1200, mode: 'loop', thumbT: 0,
+    frames: [0, 1, 2, 3, 4, 5, 6, 7].map((i) => {
+      const a = (i / 8) * 2 * Math.PI, ua = 90 + 12 * Math.sin(a), fa = ua + 10 * Math.cos(a);
+      return { t: i / 8, p: { uaN: r1(ua), faN: r1(fa), uaF: r1(-ua), faF: r1(-fa) }, ease: 'linear' };
+    }),
   },
   inchworm: {
     base: 'stand', dur: 6000, mode: 'loop', pin: { joint: 'toeN', x: 70 }, thumbT: 0.4,
@@ -512,5 +753,6 @@ export const ANIMS = {
   'kegel-long': { base: 'hook', dur: 4000, hold: true, pin: { joint: 'hip', x: 98 }, frames: [{ t: 0, p: {} }] },
   'kegel-quick': { base: 'hook', dur: 4000, hold: true, pin: { joint: 'hip', x: 98 }, frames: [{ t: 0, p: {} }] },
   'kegel-elevator': { base: 'hook', dur: 4000, hold: true, pin: { joint: 'hip', x: 98 }, frames: [{ t: 0, p: {} }] },
-  'kegel-reverse': { base: 'hook', dur: 4000, hold: true, pin: { joint: 'hip', x: 98 }, frames: [{ t: 0, p: { uaN: 70, faN: 100, uaF: 70, faF: 100 } }] },
+  // relaxed variant: hands resting on the belly
+  'kegel-reverse': { base: 'hook', dur: 4000, hold: true, pin: { joint: 'hip', x: 98 }, frames: [{ t: 0, p: { uaN: 96, faN: 148, uaF: 96, faF: 148 } }] },
 };

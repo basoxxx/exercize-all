@@ -205,6 +205,12 @@ function hairPath(J, view) {
   return `M${r2(sx)} ${r2(sy)}A${r} ${r} 0 ${large} ${sweep} ${r2(ex)} ${r2(ey)}Q${r2(mx)} ${r2(my)} ${r2(sx)} ${r2(sy)}Z`;
 }
 
+// tether: a rope/towel from a fixed point to a moving joint, e.g. { x, y, joint:'handN', w }
+function tetherMarkup(t, J, i) {
+  const p = J[t.joint] || J.handN;
+  return `<line data-k="teth${i}" x1="${t.x}" y1="${t.y}" x2="${r2(p.x)}" y2="${r2(p.y)}" stroke-width="${t.w ?? 3}" stroke-linecap="round" class="fig-prop-s"/>`;
+}
+
 function attachGeom(a, J) {
   const p = J[a.joint] || J.handN;
   return { x: p.x + (a.dx || 0), y: p.y + (a.dy || 0) };
@@ -254,7 +260,7 @@ function buildMarkup(anim, pose, { id, size, zones, ground, cls = '', fit = fals
     out.push(`<line class="fig-ground" x1="6" y1="${GROUND}" x2="194" y2="${GROUND}" stroke="url(#${id}g)" stroke-width="1.6"/>`);
     out.push(`<ellipse class="fig-shadow" data-k="shadow" cx="${r2(s.cx)}" cy="${GROUND + 0.5}" rx="${r2(s.rx)}" ry="4.5" fill="url(#${id}s)" opacity="${r2(s.op)}"/>`);
   }
-  out.push(`<g class="fig-props">${(anim.props || []).map(propMarkup).join('')}</g>`);
+  out.push(`<g class="fig-props">${(anim.props || []).map(propMarkup).join('')}${(anim.tethers || []).map((t, i) => tetherMarkup(t, J, i)).join('')}</g>`);
   const groups = { far: [], torso: [], near: [] };
   for (const [k, j1, j2, w, g, zone] of SEGS) {
     const p1 = J[j1], p2 = J[j2];
@@ -387,6 +393,10 @@ export function createFigure(container, animId, opts = {}) {
     const setC = (k, j) => { const n = nodes[k]; if (n) { n.setAttribute('cx', r2(J[j].x)); n.setAttribute('cy', r2(J[j].y)); } };
     const hair = nodes.hair;
     if (hair) hair.setAttribute('d', hairPath(J, anim.view || 'side'));
+    (anim.tethers || []).forEach((tt, i) => {
+      const n = nodes['teth' + i], p = J[tt.joint] || J.handN;
+      if (n) { n.setAttribute('x2', r2(p.x)); n.setAttribute('y2', r2(p.y)); }
+    });
     (anim.attach || []).forEach((a, i) => {
       const n = nodes['att' + i];
       if (!n) return;
