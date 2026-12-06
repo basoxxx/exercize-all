@@ -16,7 +16,11 @@
     .cell { background: var(--card); border-radius: 16px; padding: 8px; }
     .cell .name { font-size: 13px; font-weight: 700; margin: 4px 2px 0; }
     .cell .id { font-size: 11px; color: var(--text-3); margin: 0 2px; }
-    .frames { display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; }
+    .frames { display: grid; grid-template-columns: repeat(var(--n, 5), 1fr); gap: 2px; }
+    .frames .t { font-size: 10px; color: var(--text-3); text-align: center; }
+    .thumbs { display: flex; gap: 8px; align-items: center; }
+    .thumbs .lime { border-radius: 14px; background: linear-gradient(150deg, #D7FF5C 0%, #A6FF00 55%, #6BE300 100%); }
+    .thumbs .lime .fig { --fig-body: #2A2A2A; --fig-body-2: #000; --fig-accent-1: #fff; --fig-accent: #fff; --fig-accent-2: #d8d8d8; --fig-shadow: rgba(0,0,0,.45); --fig-ground: rgba(0,0,0,.18); --fig-prop: rgba(0,0,0,.35); }
     .frames svg { width: 100%; height: auto; }
     #grid.mode-frames { grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); }
   </style>
@@ -33,15 +37,18 @@
   <script type="module">
     import { ANIMS } from '../js/data/poses.js';
     import { EXERCISES, EX } from '../js/data/exercises.js';
-    import { createFigure, figureThumb, getAnim, poseAt } from '../js/figure/figure.js';
+    import { createFigure, figureThumb, getAnim, poseAt, fitBox } from '../js/figure/figure.js';
 
     const params = new URLSearchParams(location.search);
     const framesMode = params.has('frames');
     const only = params.get('only');
     const size = Number(params.get('size')) || 180;
+    // ?frames=1&n=8 → n samples over one full cycle (pingpong: start→end, i.e. the first half); ?thumbs=1 → small + lime-card thumbnails
+    const nSamples = Math.max(2, Number(params.get('n')) || 5);
+    const thumbsMode = params.has('thumbs');
     const grid = document.getElementById('grid');
     const modeLink = document.getElementById('modeLink');
-    if (framesMode) { grid.classList.add('mode-frames'); if (params.get('cols')) grid.style.gridTemplateColumns = `repeat(${params.get('cols')}, 1fr)`; modeLink.textContent = 'Vista animata'; modeLink.href = '?'; }
+    if (framesMode || thumbsMode) { grid.classList.add('mode-frames'); if (params.get('cols')) grid.style.gridTemplateColumns = `repeat(${params.get('cols')}, 1fr)`; modeLink.textContent = 'Vista animata'; modeLink.href = '?'; }
 
     // every ANIMS key, plus exercises whose anim differs from the id
     const byAnim = {};
@@ -66,17 +73,27 @@
         if (framesMode) {
           const fr = document.createElement('div');
           fr.className = 'frames';
+          fr.style.setProperty('--n', nSamples);
           const a = getAnim(k);
-          // render 5 samples through the cycle using a temporary anim with a single frame
-          for (const t of [0, 0.125, 0.25, 0.375, 0.5]) {
-            const tt = (a.mode === 'loop' || a.hold) ? t * 2 : t;
+          const loopish = a.mode === 'loop' || a.hold;
+          // render n samples through the cycle using a temporary anim with a single frame
+          for (let i = 0; i < nSamples; i++) {
+            const tt = loopish ? i / nSamples : (0.5 * i) / (nSamples - 1);
             const p = poseAt(a, tt);
-            const tmpId = `__tmp_${k}_${t}`;
+            const tmpId = `__tmp_${k}_${i}`;
             ANIMS[tmpId] = { ...a, frames: [{ t: 0, p }], mode: 'pingpong', hold: false };
-            fr.insertAdjacentHTML('beforeend', figureThumb(tmpId, { size: 120, highlight: hl ? hlFor(k) : [], fit: false }));
+            // all samples share the framing of the whole motion so contacts/drift are comparable
+            fr.insertAdjacentHTML('beforeend', figureThumb(tmpId, { size: 120, highlight: hl ? hlFor(k) : [], fit: false }).replace('viewBox="0 0 200 200"', `viewBox="${fitBox(a)}"`));
             delete ANIMS[tmpId];
           }
           cell.append(fr);
+        } else if (thumbsMode) {
+          const th = document.createElement('div');
+          th.className = 'thumbs';
+          const hlist = hl ? hlFor(k) : [];
+          th.innerHTML = figureThumb(k, { size: 56, highlight: hlist }) + figureThumb(k, { size: 72, highlight: hlist })
+            + `<div class="lime">${figureThumb(k, { size: 96, highlight: hlist })}</div>`;
+          cell.append(th);
         } else {
           const f = createFigure(cell, k, { size, controls: true, highlight: hl ? hlFor(k) : [], speed: Number(document.getElementById('speed').value) });
           figs.push(f);

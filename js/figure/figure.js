@@ -232,8 +232,10 @@ export function fitBox(anim) {
   const maxY = GROUND + 8;
   const side = Math.min(200, Math.max(maxX - minX, maxY - minY, 96));
   const cx = (minX + maxX) / 2;
-  const y0 = Math.min(maxY - side * 0.82, (minY + maxY) / 2 - side / 2 + side * 0.1);
-  const box = `${r2(cx - side / 2)} ${r2(Math.max(maxY - side, y0))} ${r2(side)} ${r2(side)}`;
+  // whole motion always inside the box; spare height goes mostly above the figure (keeps the ground low in frame)
+  const spare = Math.max(0, side - (maxY - minY));
+  const y0 = Math.max(0, Math.min(minY - spare * 0.7, 200 - side));
+  const box = `${r2(cx - side / 2)} ${r2(y0)} ${r2(side)} ${r2(side)}`;
   fitCache.set(anim, box);
   return box;
 }
