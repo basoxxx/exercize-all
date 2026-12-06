@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Figure – galleria animazioni (dev)</title>
+  <link rel="icon" href="data:,">
   <link rel="stylesheet" href="../css/base.css">
   <link rel="stylesheet" href="../css/components.css">
   <link rel="stylesheet" href="../css/library.css">
@@ -72,7 +73,7 @@
             const p = poseAt(a, tt);
             const tmpId = `__tmp_${k}_${t}`;
             ANIMS[tmpId] = { ...a, frames: [{ t: 0, p }], mode: 'pingpong', hold: false };
-            fr.insertAdjacentHTML('beforeend', figureThumb(tmpId, { size: 120, highlight: hl ? hlFor(k) : [] }));
+            fr.insertAdjacentHTML('beforeend', figureThumb(tmpId, { size: 120, highlight: hl ? hlFor(k) : [], fit: false }));
             delete ANIMS[tmpId];
           }
           cell.append(fr);

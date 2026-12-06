@@ -215,14 +215,37 @@ function attachMarkup(a, J, i) {
   return `<rect data-k="att${i}" class="fig-att" x="${r2(g.x)}" y="${r2(g.y)}" width="${a.w || 12}" height="${a.h || 12}" rx="${a.r ?? 3}"/>`;
 }
 
+const fitCache = new Map();
+/** Square viewBox tightly framing the whole motion of an animation (used for small figures). */
+export function fitBox(anim) {
+  if (fitCache.has(anim)) return fitCache.get(anim);
+  let minX = Infinity, maxX = -Infinity, minY = Infinity;
+  for (let i = 0; i <= 16; i++) {
+    const J = solve(poseAt(anim, i / 16), anim.view || 'side', anim.pin);
+    for (const k in J) { minX = Math.min(minX, J[k].x); maxX = Math.max(maxX, J[k].x); minY = Math.min(minY, J[k].y); }
+  }
+  for (const p of anim.props || []) {
+    if (p.t === 'line') { minX = Math.min(minX, p.x1, p.x2); maxX = Math.max(maxX, p.x1, p.x2); minY = Math.min(minY, p.y1, p.y2); }
+    if (p.t === 'rect') { minX = Math.min(minX, p.x); maxX = Math.max(maxX, p.x + p.w); minY = Math.min(minY, p.y); }
+  }
+  minX -= 12; maxX += 12; minY -= 12;
+  const maxY = GROUND + 8;
+  const side = Math.min(200, Math.max(maxX - minX, maxY - minY, 96));
+  const cx = (minX + maxX) / 2;
+  const y0 = Math.min(maxY - side * 0.82, (minY + maxY) / 2 - side / 2 + side * 0.1);
+  const box = `${r2(cx - side / 2)} ${r2(Math.max(maxY - side, y0))} ${r2(side)} ${r2(side)}`;
+  fitCache.set(anim, box);
+  return box;
+}
+
 /** Full static markup (used by figureThumb and as the initial DOM of createFigure). */
-function buildMarkup(anim, pose, { id, size, zones, ground, cls = '' }) {
+function buildMarkup(anim, pose, { id, size, zones, ground, cls = '', fit = false }) {
   const view = anim.view || 'side';
   const J = solve(pose, view, anim.pin);
   J.headBase = headBase(J);
   const b = `url(#${id}b)`, a = `url(#${id}a)`;
   const out = [];
-  out.push(`<svg xmlns="http://www.w3.org/2000/svg" class="fig ${cls}" viewBox="0 0 200 200" width="${size}" height="${size}" aria-hidden="true" data-view="${view}">`);
+  out.push(`<svg xmlns="http://www.w3.org/2000/svg" class="fig ${cls}" viewBox="${fit ? fitBox(anim) : '0 0 200 200'}" width="${size}" height="${size}" aria-hidden="true" data-view="${view}">`);
   out.push(defsMarkup(id));
   if (ground) {
     const s = shadowOf(J, pose.lift);
@@ -259,10 +282,10 @@ function buildMarkup(anim, pose, { id, size, zones, ground, cls = '' }) {
 }
 
 /** → SVG markup string of the static pose at thumbT (the exercise "image"). */
-export function figureThumb(animId, { size = 72, highlight = [] } = {}) {
+export function figureThumb(animId, { size = 72, highlight = [], fit = true } = {}) {
   const anim = getAnim(animId);
   const id = `fgt${++idSeq}`;
-  return buildMarkup(anim, poseAt(anim, thumbTime(anim)), { id, size, zones: zonesFor(highlight), ground: true, cls: 'fig-thumb' });
+  return buildMarkup(anim, poseAt(anim, thumbTime(anim)), { id, size, zones: zonesFor(highlight), ground: true, cls: 'fig-thumb', fit });
 }
 
 // ----------------------------------------------------------------------
@@ -307,6 +330,7 @@ export function createFigure(container, animId, opts = {}) {
   const size = opts.size ?? 240;
   const ground = opts.ground !== false;
   const controls = !!opts.controls;
+  const fit = opts.fit ?? size <= 120;
   let speed = num(opts.speed, 1);
   let highlight = opts.highlight || [];
   let anim = getAnim(animId);
@@ -318,7 +342,7 @@ export function createFigure(container, animId, opts = {}) {
   const autoplay = opts.autoplay ?? !reducedMotion();
   const paintStatic = () => {
     t = autoplay ? 0 : thumbTime(anim);
-    host.innerHTML = buildMarkup(anim, poseAt(anim, t), { id, size, zones: zonesFor(highlight), ground, cls: controls ? 'fig-live fig-controls' : 'fig-live' });
+    host.innerHTML = buildMarkup(anim, poseAt(anim, t), { id, size, zones: zonesFor(highlight), ground, fit, cls: controls ? 'fig-live fig-controls' : 'fig-live' });
   };
   paintStatic();
   let el = host.firstChild;
@@ -396,7 +420,7 @@ export function createFigure(container, animId, opts = {}) {
     const o = observer();
     if (o) o.unobserve(el);
     const keepT = t;
-    host.innerHTML = buildMarkup(anim, poseAt(anim, keepT), { id, size, zones: zonesFor(highlight), ground, cls: controls ? 'fig-live fig-controls' : 'fig-live' });
+    host.innerHTML = buildMarkup(anim, poseAt(anim, keepT), { id, size, zones: zonesFor(highlight), ground, fit, cls: controls ? 'fig-live fig-controls' : 'fig-live' });
     const nel = host.firstChild;
     if (parent) parent.insertBefore(nel, next);
     el.remove();
