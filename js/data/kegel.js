@@ -10,7 +10,7 @@ export const KEGEL_TEXT = {
       'Supporto al recupero dopo prostatectomia, su indicazione del medico',
       'Postura e stabilità del core più solide',
     ],
-    findMuscles: 'Siediti o sdraiati comodo. Contrai come per trattenere l’urina e i gas insieme: senti sollevarsi la base del pene e il perineo (la zona tra testicoli e ano) che si “tira” verso l’interno e verso l’alto. Per individuare i muscoli puoi provare a interrompere il getto dell’urina una sola volta: serve solo per capire quali sono, poi non ripeterlo durante la minzione. Addome, glutei e cosce devono restare morbidi, il respiro libero.',
+    findMuscles: 'Siediti o sdraiati comodamente. Contrai come per trattenere l’urina e i gas insieme: senti sollevarsi la base del pene e il perineo (la zona tra testicoli e ano) che si “tira” verso l’interno e verso l’alto. Per individuare i muscoli puoi provare a interrompere il getto dell’urina una sola volta: serve solo per capire quali sono, poi non ripeterlo durante la minzione. Addome, glutei e cosce devono restare morbidi, il respiro libero.',
     cues: {
       contract: 'Contrai: come per trattenere urina e gas, solleva la base del pene',
       relax: 'Rilassa del tutto: lascia andare, senti la zona morbida e pesante',
@@ -44,7 +44,7 @@ export const KEGEL_TEXT = {
       release: 'Espira lentamente e lascia scendere tutto, senza spingere',
     },
     tips: [
-      'The Knack: contrai il pavimento pelvico un attimo prima di tossire, starnutire o sollevare un peso.',
+      'Tecnica Knack: contrai il pavimento pelvico un attimo prima di tossire, starnutire o sollevare un peso.',
       'Gravidanza e post-parto: chiedi sempre a ostetrica o fisioterapista del pavimento pelvico quando e come iniziare.',
       'Respira sempre e non spingere verso il basso durante la contrazione.',
       'Il rilassamento conta quanto la contrazione: non saltarlo.',
@@ -59,9 +59,9 @@ export const KEGEL_SAFETY = [
   'Non trattenere il respiro e non contrarre glutei, addome o cosce.',
   'Rilassa completamente tra una contrazione e l’altra: il rilassamento conta quanto la contrazione.',
   'Non esagerare: massimo 3 sessioni al giorno.',
-  'Fermati in caso di dolore.',
-  'In caso di dolore pelvico, difficoltà a urinare o tensione cronica, privilegia il Kegel inverso (rilassamento) e consulta un fisioterapista del pavimento pelvico.',
-  'Dopo interventi chirurgici o parto, chiedi al medico prima di iniziare. In gravidanza e nel post-parto confrontati con ostetrica o fisioterapista.',
+  'Fermati in caso di dolore e, se persiste, consulta il medico o un fisioterapista del pavimento pelvico.',
+  'In caso di dolore pelvico, difficoltà a urinare o tensione cronica, privilegia il Kegel inverso (rilassamento) e consulta il medico o un fisioterapista del pavimento pelvico.',
+  'Dopo un intervento alla prostata o altri interventi chirurgici, e dopo il parto, chiedi al medico prima di iniziare. In gravidanza e nel post-parto confrontati con ostetrica o fisioterapista del pavimento pelvico.',
   'L’app non sostituisce un parere medico.',
 ];
 
@@ -121,7 +121,7 @@ const say = (n) => (n >= 0 && n < NUM.length ? NUM[n] : String(n));
 
 function blockIntro(b) {
   switch (b.ex) {
-    case 'kegel-long': return `Tenute lunghe. Contrai per ${b.contract} secondi, poi rilassa per ${b.relax}. ${b.reps} ripetizioni.`;
+    case 'kegel-long': return `Tenute lunghe. Contrai per ${b.contract} secondi, poi rilassa per ${b.relax} secondi. ${b.reps} ripetizioni.`;
     case 'kegel-quick': return `Contrazioni rapide. Contrai e rilassa a ritmo veloce, ${b.reps} colpi per ${b.series === 1 ? 'una serie' : b.series + ' serie'}.`;
     case 'kegel-elevator': return 'Ascensore. Sali di tre piani contraendo sempre di più, mantieni, poi scendi piano piano.';
     case 'kegel-bridge': return 'Ponte con Kegel. Sdraiati con le ginocchia piegate. Solleva il bacino e contrai.';

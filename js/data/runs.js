@@ -56,7 +56,7 @@ export const RUN_PROGRAMS = [
   },
   {
     id: '5to10', name: 'Da 5 a 10 km', weeks: 6, perWeek: 3, sessions: FIVE_TEN,
-    desc: 'Per chi corre già 30 minuti: un giorno di corsa facile, uno di ripetute e uno di lungo lento. In 6 settimane arrivi a correre un’ora.',
+    desc: 'Per chi riesce già a correre 30 minuti: un giorno di corsa facile, uno di ripetute e uno di lungo lento. In 6 settimane arrivi a correre un’ora.',
   },
   {
     id: 'fatburn', name: 'Camminata e corsa brucia-grassi', weeks: 4, perWeek: 3, sessions: FATBURN,
