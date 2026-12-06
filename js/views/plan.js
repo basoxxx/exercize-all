@@ -174,7 +174,7 @@ function renderOverview(container) {
 
   container.append(h('div', { class: 'section stack' },
     ui.button('Modifica piano', { variant: 'secondary', icon: 'edit', onClick: () => router.navigate('#/plan/setup') }),
-    ui.button('Aggiungi promemoria al Calendario', { variant: 'secondary', icon: 'calendar', onClick: () => downloadICS(plan) }),
+    (() => { const b = ui.button('Aggiungi promemoria al Calendario', { variant: 'secondary', icon: 'calendar', onClick: () => downloadICS(plan) }); b.classList.add('plan-ics-btn'); return b; })(),
     h('p', { class: 'plan-note t-3' }, 'Il file .ics aggiunge gli allenamenti ricorrenti al Calendario di iPhone con un avviso 10 minuti prima.')));
 }
 
@@ -340,14 +340,14 @@ function renderDay(container, iso) {
     if (session) {
       const startToday = status === 'planned' && iso === today;
       const label = startToday ? 'Inizia' : 'Allenati oggi comunque';
-      const sid = startToday ? `d-${today}` : `d-${today}`;
+      const sid = `d-${today}`;
       const todaySes = startToday ? session : programs.getSession(sid);
       container.append(h('div', { class: 'section' },
         h('span', { class: 't-cap' }, isRest ? 'Prossimo allenamento' : (session.deload ? 'Sessione · scarico' : 'Sessione')),
         h('h2', { class: 't-title plan-day-name' }, session.name),
         h('div', { class: 't-2' }, `${session.focus} · ${session.estMin} min`)));
       container.append(sessionBlocksEl(session));
-      const cta = h('div', { class: 'section stack' },
+      const cta = h('div', { class: 'wk-cta stack' },
         ui.button(label, { icon: 'play', variant: startToday ? 'primary' : (iso >= today || status === 'missed' ? 'primary' : 'secondary'), onClick: () => router.navigate(`#/workout/${sid}`) }));
       if (!startToday && todaySes && todaySes.name !== session.name) cta.append(h('p', { class: 'plan-note t-3' }, `Oggi faresti: ${todaySes.name} (la prossima sessione della rotazione).`));
       container.append(cta);

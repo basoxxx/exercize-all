@@ -32,7 +32,7 @@ export function thumbHTML(exId, size = 56) {
 /** '3 × 12', '3 × 30″', '2 × 10 per lato' */
 export function fmtSetsTarget(item) {
   const t = item.unit === 'sec' ? `${item.target}″` : String(item.target);
-  return `${item.sets} × ${t}${item.perSide ? ' per lato' : ''}`;
+  return `${item.sets > 1 ? `${item.sets} × ` : ''}${t}${item.perSide ? ' per lato' : ''}`;
 }
 
 /** Block list for previews (plan day detail + workout preview). */
@@ -647,7 +647,7 @@ function renderDone(container, sid) {
       title: exOf(p.exId).name, subtitle: `Record personale: ${p.to}${p.unit === 'sec' ? '″' : ''} (prima ${p.from}${p.unit === 'sec' ? '″' : ''})`,
       left: h('span', { class: 'wk-pr-ic', html: ui.icon('trophy', 22) }), right: null,
     })));
-    wrap.append(h('div', { class: 'section' }, h('span', { class: 't-cap' }, 'Nuovi record'), list));
+    wrap.append(h('div', { class: 'section' }, h('h2', { class: 'wk-sec-title' }, 'Nuovi record'), list));
   }
 
   const changes = summary.changes || [];
@@ -657,10 +657,10 @@ function renderDone(container, sid) {
       title: c.message, left: h('span', { class: `wk-ch-ic wk-ch-${c.type}`, html: ui.icon(TYPE_ICON[c.type] || 'check', 20) }), right: null,
     })))
     : h('div', { class: 'card t-2' }, 'Mantieni gli stessi obiettivi: stai consolidando la tecnica.');
-  wrap.append(h('div', { class: 'section wk-nexttime' }, h('span', { class: 't-cap' }, 'La prossima volta'), nextList));
+  wrap.append(h('div', { class: 'section wk-nexttime' }, h('h2', { class: 'wk-sec-title' }, 'La prossima volta'), nextList));
 
   if (summary.badges?.length) {
-    wrap.append(h('div', { class: 'section' }, h('span', { class: 't-cap' }, 'Nuovi badge'),
+    wrap.append(h('div', { class: 'section' }, h('h2', { class: 'wk-sec-title' }, 'Nuovi badge'),
       h('div', { class: 'list' }, summary.badges.map((b) => ui.listRow({
         title: b.name, subtitle: b.desc, left: h('span', { class: 'wk-pr-ic', html: ui.icon(b.icon || 'trophy', 22) }), right: null,
         onClick: () => router.navigate('#/progress/badges'),

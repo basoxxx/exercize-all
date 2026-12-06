@@ -76,6 +76,7 @@
 .plan-datechip b { font-size: 18px; }
 .plan-datechip.is-today { background: var(--lime); color: #000; }
 .plan-datechip.is-today span { color: rgba(0,0,0,.6); }
+.plan-ics-btn { font-size: 16px; }
 .plan-note { font-size: 13px; line-height: 1.4; padding: 0 4px; }
 
 /* =====================================================================
@@ -162,7 +163,7 @@
    ===================================================================== */
 .wk-player {
   position: fixed; inset: 0; z-index: 20; background: #000;
-  display: grid; grid-template-rows: auto 1fr auto;
+  display: grid; grid-template-rows: auto minmax(0, 1fr) auto; grid-template-columns: minmax(0, 1fr);
   padding: calc(var(--safe-top) + 8px) 16px calc(var(--safe-bottom) + 14px);
   max-width: 640px; margin: 0 auto;
 }
@@ -183,7 +184,7 @@
 .wk-elapsed { font-size: 17px; color: var(--text-2); }
 
 .wk-stage { position: relative; min-height: 0; display: flex; flex-direction: column; justify-content: center; }
-.wk-work, .wk-rest { display: none; flex-direction: column; align-items: center; min-height: 0; }
+.wk-work, .wk-rest { display: none; flex-direction: column; align-items: center; min-height: 0; width: 100%; }
 .mode-work .wk-work { display: flex; }
 .mode-rest .wk-rest { display: flex; }
 
@@ -231,17 +232,17 @@
 .wk-fb .chip { min-width: 96px; }
 .wk-next {
   display: flex; align-items: center; gap: 12px; width: 100%; margin-top: 14px; padding: 12px; border-radius: 20px;
-  background: rgba(255,255,255,.07); text-align: left;
+  background: rgba(255,255,255,.07); text-align: left; min-width: 0; max-width: 100%;
 }
 .wk-next:empty { display: none; }
 .wk-next-thumb { width: 64px; height: 64px; border-radius: 16px; background: #000; flex: 0 0 auto; display: flex; align-items: center; justify-content: center; overflow: hidden; }
 .wk-next-thumb svg { width: 64px; height: 64px; }
-.wk-next-text { min-width: 0; }
+.wk-next-text { flex: 1 1 auto; min-width: 0; }
 .wk-next-name { font-size: 18px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* pause overlay */
 .wk-paused {
-  display: none; position: absolute; left: 50%; top: 40%; transform: translate(-50%, -50%);
+  display: none; position: absolute; left: 50%; top: 0; transform: translateX(-50%); z-index: 3;
   padding: 10px 22px; border-radius: 22px; background: rgba(28,28,30,.92); font-weight: 800; font-size: 17px; letter-spacing: .04em; text-transform: uppercase;
   -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); pointer-events: none;
 }
@@ -297,6 +298,7 @@
 .wk-ch-variation_up { background: rgba(255,214,10,.16); color: var(--yellow); }
 .wk-ch-reps_down, .wk-ch-variation_down { background: rgba(255,122,26,.16); color: var(--orange); }
 .wk-ch-deload_scheduled { background: rgba(0,229,255,.14); color: var(--cyan); }
+.wk-sec-title { font-size: 22px; font-weight: 800; letter-spacing: -.01em; margin: 0 4px 10px; }
 .wk-nexttime .list-row-title { white-space: normal; font-size: 16px; line-height: 1.3; }
 
 @media (prefers-reduced-motion: reduce) {
