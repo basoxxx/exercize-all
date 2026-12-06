@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Figure – galleria animazioni (dev)</title>
+  <link rel="stylesheet" href="../css/base.css">
+  <link rel="stylesheet" href="../css/library.css">
+  <style>body{overflow:auto;padding:16px}</style>
+</head>
+<body>
+  <h1 class="t-title">Galleria animazioni</h1>
+  <div id="grid"></div>
+  <script type="module">
+    // PHASE 0 STUB (P2 owns this file): lists ANIMS keys.
+    import { ANIMS } from '../js/data/poses.js';
+    document.getElementById('grid').textContent = Object.keys(ANIMS).join(', ');
+  </script>
+</body>
+</html>
