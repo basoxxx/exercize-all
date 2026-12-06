@@ -42,6 +42,9 @@ function defaults() {
     timers: { presets: [], emom: { minutes: 10, interval: 60 } },
     body: { entries: [] },
     achievements: { unlocked: {}, unseen: [] },
+    // 30-day challenges (views/challenges.js): active runs keyed by challenge id + finished/abandoned history.
+    // Added after schema 1 shipped: no migration needed, withDefaults() fills it for older data and backups.
+    challenges: { active: {}, history: [] },
   };
 }
 
