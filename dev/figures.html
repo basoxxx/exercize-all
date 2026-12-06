@@ -5,16 +5,94 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Figure – galleria animazioni (dev)</title>
   <link rel="stylesheet" href="../css/base.css">
+  <link rel="stylesheet" href="../css/components.css">
   <link rel="stylesheet" href="../css/library.css">
-  <style>body{overflow:auto;padding:16px}</style>
+  <style>
+    body { overflow: auto; padding: 16px; user-select: text; }
+    .bar { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; gap: 14px; align-items: center; padding: 10px 0 14px; background: var(--bg); }
+    .bar label { display: flex; gap: 8px; align-items: center; color: var(--text-2); font-size: 14px; }
+    #grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
+    .cell { background: var(--card); border-radius: 16px; padding: 8px; }
+    .cell .name { font-size: 13px; font-weight: 700; margin: 4px 2px 0; }
+    .cell .id { font-size: 11px; color: var(--text-3); margin: 0 2px; }
+    .frames { display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; }
+    .frames svg { width: 100%; height: auto; }
+    #grid.mode-frames { grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); }
+  </style>
 </head>
 <body>
   <h1 class="t-title">Galleria animazioni</h1>
+  <div class="bar">
+    <label>Velocità <input id="speed" type="range" min="0.1" max="2" step="0.1" value="1"> <span id="speedv">1×</span></label>
+    <label><input id="hl" type="checkbox" checked> Evidenzia muscoli</label>
+    <label>Filtro <input id="q" type="search" placeholder="id…" style="width:140px"></label>
+    <a class="chip" id="modeLink" href="?frames=1">Vista fotogrammi</a>
+  </div>
   <div id="grid"></div>
   <script type="module">
-    // PHASE 0 STUB (P2 owns this file): lists ANIMS keys.
     import { ANIMS } from '../js/data/poses.js';
-    document.getElementById('grid').textContent = Object.keys(ANIMS).join(', ');
+    import { EXERCISES, EX } from '../js/data/exercises.js';
+    import { createFigure, figureThumb, getAnim, poseAt } from '../js/figure/figure.js';
+
+    const params = new URLSearchParams(location.search);
+    const framesMode = params.has('frames');
+    const only = params.get('only');
+    const size = Number(params.get('size')) || 180;
+    const grid = document.getElementById('grid');
+    const modeLink = document.getElementById('modeLink');
+    if (framesMode) { grid.classList.add('mode-frames'); if (params.get('cols')) grid.style.gridTemplateColumns = `repeat(${params.get('cols')}, 1fr)`; modeLink.textContent = 'Vista animata'; modeLink.href = '?'; }
+
+    // every ANIMS key, plus exercises whose anim differs from the id
+    const byAnim = {};
+    for (const ex of EXERCISES) (byAnim[ex.anim || ex.id] ||= []).push(ex);
+    let keys = Object.keys(ANIMS);
+    if (only) keys = keys.filter((k) => only.split(',').includes(k));
+    const figs = [];
+    const hlFor = (k) => (EX[k] ? EX[k].primary : (byAnim[k]?.[0]?.primary || []));
+
+    function build() {
+      for (const f of figs) f.destroy?.();
+      figs.length = 0;
+      grid.innerHTML = '';
+      const q = document.getElementById('q').value.trim().toLowerCase();
+      const hl = document.getElementById('hl').checked;
+      for (const k of keys) {
+        if (q && !k.includes(q)) continue;
+        const names = (byAnim[k] || []).map((e) => e.name).join(' · ') || (EX[k]?.name ?? '');
+        const cell = document.createElement('div');
+        cell.className = 'cell';
+        cell.dataset.anim = k;
+        if (framesMode) {
+          const fr = document.createElement('div');
+          fr.className = 'frames';
+          const a = getAnim(k);
+          // render 5 samples through the cycle using a temporary anim with a single frame
+          for (const t of [0, 0.125, 0.25, 0.375, 0.5]) {
+            const tt = (a.mode === 'loop' || a.hold) ? t * 2 : t;
+            const p = poseAt(a, tt);
+            const tmpId = `__tmp_${k}_${t}`;
+            ANIMS[tmpId] = { ...a, frames: [{ t: 0, p }], mode: 'pingpong', hold: false };
+            fr.insertAdjacentHTML('beforeend', figureThumb(tmpId, { size: 120, highlight: hl ? hlFor(k) : [] }));
+            delete ANIMS[tmpId];
+          }
+          cell.append(fr);
+        } else {
+          const f = createFigure(cell, k, { size, controls: true, highlight: hl ? hlFor(k) : [], speed: Number(document.getElementById('speed').value) });
+          figs.push(f);
+        }
+        cell.insertAdjacentHTML('beforeend', `<div class="name">${names || k}</div><div class="id">${k}</div>`);
+        grid.append(cell);
+      }
+    }
+    document.getElementById('speed').addEventListener('input', (e) => {
+      const v = Number(e.target.value);
+      document.getElementById('speedv').textContent = v + '×';
+      for (const f of figs) f.setSpeed(v);
+    });
+    document.getElementById('hl').addEventListener('change', build);
+    document.getElementById('q').addEventListener('input', build);
+    build();
+    window.__figs = figs;
   </script>
 </body>
 </html>

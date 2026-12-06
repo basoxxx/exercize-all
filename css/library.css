@@ -1,0 +1,14 @@
+/* library.css (P2): figure renderer + exercise library */
+.fig {
+  --fig-body: #F2F2F7; --fig-body-2: #A3A5B3;
+  --fig-accent: var(--lime, #C6FF3D); --fig-accent-1: #E8FF9E; --fig-accent-2: #74C214;
+  --fig-prop: #3A3A3C; --fig-ground: #48484A; --fig-shadow: #6E6E7A; --fig-joint: rgba(0,0,0,.35);
+  --fig-hair: #2B2B33; --fig-att: #FF7A1A;
+  overflow: visible;
+}
+.fig .fig-hi { stroke: #fff; stroke-opacity: .38; pointer-events: none; }
+.fig .fig-hair { fill: var(--fig-hair); }
+.fig .fig-prop-s { stroke: var(--fig-prop); fill: none; }
+.fig .fig-prop-f { fill: var(--fig-prop); }
+.fig .fig-att { fill: var(--fig-att); stroke: rgba(0,0,0,.35); stroke-width: 1; }
+.fig .fig-ctl { transition: opacity .2s ease; pointer-events: none; }
