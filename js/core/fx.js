@@ -22,21 +22,38 @@ export function unlock() {
   const ac = audioCtx();
   if (ac) {
     try {
-      if (ac.state === 'suspended') ac.resume().catch(() => {});
+      if (ac.state !== 'running') ac.resume().catch(() => {}); // iOS may report 'interrupted'
       const buf = ac.createBuffer(1, 1, 22050);
       const src = ac.createBufferSource();
       src.buffer = buf; src.connect(ac.destination); src.start(0);
     } catch { /* ignore */ }
   }
   const ss = globalThis.speechSynthesis;
-  if (ss && globalThis.SpeechSynthesisUtterance) {
+  if (!primedSpeech && ss && globalThis.SpeechSynthesisUtterance) {
+    // iOS only allows the first speak() inside a user gesture: prime with a silent utterance.
+    primedSpeech = true;
     try {
-      const u = new SpeechSynthesisUtterance('');
+      const u = new SpeechSynthesisUtterance(' ');
       u.volume = 0;
+      u.lang = 'it-IT';
       ss.speak(u);
     } catch { /* ignore */ }
   }
   pickVoice();
+}
+let primedSpeech = false;
+
+// iOS Safari only unlocks audio on touchend/click (not pointerdown/touchstart): self-register global unlockers.
+if (typeof document !== 'undefined') {
+  const evs = ['touchend', 'click', 'pointerup'];
+  const onGesture = () => {
+    unlock();
+    if (ctx && ctx.state === 'running' && primedSpeech) evs.forEach((e) => document.removeEventListener(e, onGesture, true));
+  };
+  evs.forEach((e) => document.addEventListener(e, onGesture, true));
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && ctx && ctx.state !== 'running') ctx.resume().catch(() => {});
+  });
 }
 
 function tone(ac, { freq, start, dur, type = 'square', gain = 0.18 }) {
@@ -68,7 +85,7 @@ export function beep(kind) {
   const ac = audioCtx();
   if (!spec || !ac) return;
   try {
-    if (ac.state === 'suspended') ac.resume().catch(() => {});
+    if (ac.state !== 'running') ac.resume().catch(() => {});
     const t0 = ac.currentTime + 0.01;
     for (const n of spec) {
       tone(ac, { freq: n.freq, start: t0 + n.at, dur: n.dur, type: n.type || (kind === 'done' ? 'triangle' : 'square'), gain: n.gain ?? (kind === 'done' ? 0.22 : 0.16) });

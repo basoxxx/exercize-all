@@ -600,6 +600,7 @@ function renderPlayer(container, sid, query) {
     if (!ok && wasRunning && !destroyed) { timer.resume(); paintPlay(); }
     return ok;
   });
+  fx.unlock();
   fx.wakeLock.acquire();
   timer.start();
   if (startIndex > 0) { pending = 'jump'; timer.goTo(startIndex); }

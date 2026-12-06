@@ -16,20 +16,21 @@
 
 /* ---------- reset ---------- */
 *, *::before, *::after { box-sizing: border-box; }
-html, body { margin: 0; padding: 0; height: 100%; }
+html, body { margin: 0; padding: 0; height: 100%; overscroll-behavior: none; }
+html { background: #000; }
 body {
   background: var(--bg); color: var(--text);
   font-family: var(--font); font-size: 17px; line-height: 1.4;
   -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale;
   -webkit-text-size-adjust: 100%;
-  overscroll-behavior: none; -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: none; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none;
   touch-action: manipulation; user-select: none; -webkit-user-select: none;
   overflow: hidden;
 }
 h1, h2, h3, h4, p, ul, ol, figure { margin: 0; padding: 0; }
 ul, ol { list-style: none; }
 img, svg { display: block; max-width: 100%; }
-button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-appearance: none; appearance: none; }
 a { color: inherit; text-decoration: none; }
 input, select, textarea { font: inherit; font-size: 16px; color: inherit; user-select: text; -webkit-user-select: text; }
 :focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; }
@@ -56,6 +57,7 @@ input, select, textarea { font: inherit; font-size: 16px; color: inherit; user-s
 #view {
   overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch;
   padding: 0 16px calc(16px + var(--safe-bottom));
+  overscroll-behavior-y: contain;
   min-height: 0;
 }
 #app:not(.no-tabs) #view { padding-bottom: 16px; }
