@@ -1,6 +1,7 @@
 // figure.js (P2): skeleton FK + SVG renderer/animator.
 // Pure parts (solve, poseAt) are DOM-free and importable in Node.
 import { BASES, ANIMS } from '../data/poses.js';
+import { EX } from '../data/exercises.js';
 
 export const GROUND = 180;
 export const POSE_KEYS = ['sp', 'ch', 'hd', 'uaN', 'faN', 'uaF', 'faF', 'thN', 'shN', 'ftN', 'thF', 'shF', 'ftF', 'x', 'lift'];
@@ -113,7 +114,9 @@ export function thumbTime(anim) {
 }
 
 export function getAnim(animId) {
-  return (animId && ANIMS[animId]) || ANIMS.idle;
+  if (animId && ANIMS[animId]) return ANIMS[animId];
+  const alias = animId && EX[animId] && EX[animId].anim;
+  return (alias && ANIMS[alias]) || ANIMS.idle;
 }
 
 // ----------------------------------------------------------------------

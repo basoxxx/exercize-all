@@ -367,7 +367,7 @@ export const ANIMS = {
     base: 'sit', dur: 1600, mode: 'loop', pin: { joint: 'hip', x: 92 },
     frames: [
       { t: 0, p: { sp: 222, ch: 214, hd: 200, thN: 130, shN: 86, ftN: 110, thF: 130, shF: 86, ftF: 110, uaN: 40, faN: 92, uaF: 58, faF: 100 } },
-      { t: 0.5, p: { sp: 222, ch: 214, hd: 200, thN: 130, shN: 86, ftN: 110, thF: 130, shF: 86, ftF: 110, uaN: 98, faN: 46, uaF: 112, faF: 40 } },
+      { t: 0.5, p: { sp: 222, ch: 214, hd: 196, thN: 130, shN: 86, ftN: 110, thF: 130, shF: 86, ftF: 110, uaN: 14, faN: 40, uaF: 22, faF: 52 } },
     ],
   },
   'bird-dog': {
@@ -413,27 +413,27 @@ export const ANIMS = {
     frames: rep(wallPush([68, -86])),
   },
   'incline-pushup': {
-    base: 'plank', dur: 2800, mode: 'loop', thumbT: 0.55, pin: { joint: 'handN', x: 146 }, props: chair(134, 36, 'right'),
+    base: 'plank', dur: 2800, mode: 'loop', thumbT: 0.26, pin: { joint: 'handN', x: 146 }, props: chair(134, 36, 'right'),
     frames: rep(PU.incline),
   },
   'knee-pushup': {
-    base: 'plank', dur: 2600, mode: 'loop', thumbT: 0.55, pin: { joint: 'handN', x: 146 },
+    base: 'plank', dur: 2600, mode: 'loop', thumbT: 0.26, pin: { joint: 'handN', x: 146 },
     frames: rep(PU.knee),
   },
   pushup: {
-    base: 'plank', dur: 2800, mode: 'loop', thumbT: 0.55, pin: { joint: 'handN', x: 142 },
+    base: 'plank', dur: 2800, mode: 'loop', thumbT: 0.26, pin: { joint: 'handN', x: 142 },
     frames: rep(PU.std),
   },
   'wide-pushup': {
-    base: 'plank', dur: 2800, mode: 'loop', thumbT: 0.55, pin: { joint: 'handN', x: 144 },
+    base: 'plank', dur: 2800, mode: 'loop', thumbT: 0.26, pin: { joint: 'handN', x: 144 },
     frames: rep(PU.wide),
   },
   'diamond-pushup': {
-    base: 'plank', dur: 2800, mode: 'loop', thumbT: 0.55, pin: { joint: 'handN', x: 138 },
+    base: 'plank', dur: 2800, mode: 'loop', thumbT: 0.26, pin: { joint: 'handN', x: 138 },
     frames: rep(PU.diamond),
   },
   'decline-pushup': {
-    base: 'plank', dur: 2800, mode: 'loop', thumbT: 0.55, pin: { joint: 'handN', x: 156 }, props: chair(Math.round(156 - PU.decline.D) - 16, 40, 'left', 30),
+    base: 'plank', dur: 2800, mode: 'loop', thumbT: 0.26, pin: { joint: 'handN', x: 156 }, props: chair(Math.round(156 - PU.decline.D) - 16, 40, 'left', 30),
     frames: rep(PU.decline),
   },
   'pike-pushup': {
