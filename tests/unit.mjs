@@ -39,6 +39,7 @@ const prog = await load('js/engine/progression.js');
 const stats = await load('js/engine/stats.js');
 const runs = await load('js/data/runs.js');
 const kegel = await load('js/data/kegel.js');
+const chall = await load('js/data/challenges.js');
 
 const EXPECTED_IDS = [
   // core
@@ -398,6 +399,97 @@ await test('phases for levels 1–6 are non-empty and the last block is reverse'
   }
   for (const r of ['quick', 'relax', 'elevator', 'bridge']) assert.ok(build(r, 1, 'm').length > 0, r);
   assert.ok(mod(kegel, 'contractionsCount')(build('daily', 3, 'm')) > 0);
+});
+
+// ================================================================ CHALLENGES
+group('Challenges');
+await test('6 challenges × 30 days; only catalog exercise ids; valid targets', () => {
+  const CHALLENGES = mod(chall, 'CHALLENGES'); const buildDay = mod(chall, 'buildDay'); const EX = mod(exm, 'EX');
+  assert.equal(CHALLENGES.length, 6);
+  assert.deepEqual(CHALLENGES.map((c) => c.id).sort(), ['abs', 'arms', 'glutes', 'plank', 'pushup', 'squat']);
+  for (const c of CHALLENGES) {
+    for (const T of [0, 5, 15]) {
+      const run = { done: {}, tests: { 1: T, 15: T } };
+      for (let n = 1; n <= 30; n++) {
+        const d = buildDay(c.id, n, run);
+        assert.ok(d && d.n === n, `${c.id} day ${n}`);
+        for (const it of d.items) {
+          assert.ok(EX[it.exId], `${c.id} d${n}: unknown exercise ${it.exId}`);
+          assert.ok(['reps', 'sec'].includes(it.unit));
+          if (!it.test) assert.ok(Number.isInteger(it.target) && it.target > 0, `${c.id} d${n} ${it.exId} target ${it.target}`);
+          if (!it.test) assert.equal(it.unit, EX[it.exId].unit, `${c.id} d${n} ${it.exId} unit`);
+        }
+        if (d.type === 'rest') assert.equal(d.items.length, 0);
+        else assert.ok(d.items.length > 0 && d.estSec > 0 && d.estSec < 40 * 60, `${c.id} d${n} est ${d.estSec}`);
+      }
+    }
+  }
+});
+await test('rest about every 4th day, tests present, day 30 is a test', () => {
+  const CHALLENGES = mod(chall, 'CHALLENGES'); const dayType = mod(chall, 'dayType');
+  for (const c of CHALLENGES) {
+    const types = Array.from({ length: 30 }, (_, i) => dayType(c, i + 1));
+    const rests = types.filter((t) => t === 'rest').length;
+    assert.ok(rests >= 6 && rests <= 8, `${c.id} rests ${rests}`);
+    assert.equal(types[29], 'test', `${c.id} day 30`);
+    assert.ok(types.filter((t) => t === 'test').length >= 2);
+    let streak = 0;
+    for (const t of types) { streak = t === 'work' ? streak + 1 : 0; assert.ok(streak <= 3, `${c.id}: more than 3 work days in a row`); }
+  }
+  assert.equal(dayType(mod(chall, 'CH').pushup, 1), 'test', 'push-up challenge starts with a test');
+});
+await test('plank progression: 20 s on day 1, ≥ 3 min near the end, monotonic', () => {
+  const buildDay = mod(chall, 'buildDay');
+  assert.equal(buildDay('plank', 1).items[0].target, 20);
+  const holds = [];
+  for (let n = 1; n <= 30; n++) { const d = buildDay('plank', n); if (d.type === 'work') holds.push(d.items[0].target); }
+  for (let i = 1; i < holds.length; i++) assert.ok(holds[i] >= holds[i - 1], 'non-decreasing');
+  assert.ok(holds[holds.length - 1] >= 180, `last hold ${holds[holds.length - 1]}`);
+});
+await test('push-up variation follows the test result; volume grows', () => {
+  const buildDay = mod(chall, 'buildDay');
+  const ex = (T, n) => buildDay('pushup', n, { done: {}, tests: { 1: T } }).items.map((i) => i.exId);
+  assert.deepEqual(ex(0, 2), ['incline-pushup']);
+  assert.ok(ex(5, 2).includes('knee-pushup') && ex(5, 2).includes('pushup'));
+  assert.deepEqual(ex(15, 2), ['pushup']);
+  const vol = (n) => buildDay('pushup', n, { done: {}, tests: { 1: 10 } }).items.reduce((a, i) => a + i.sets * i.target, 0);
+  assert.ok(vol(29) > vol(2), 'volume increases');
+  // a mid-challenge retest raises the targets of later days
+  const t = (T15) => buildDay('pushup', 17, { done: {}, tests: { 1: 10, 15: T15 } }).items[0].target;
+  assert.ok(t(20) > t(10));
+});
+await test('run state: currentDay, one day per calendar day, latestTest', () => {
+  const { newRun, currentDay, dayStatus, doneCount, isComplete, latestTest } = chall;
+  const run = newRun('plank', '2026-01-01');
+  assert.equal(currentDay(run), 1);
+  assert.equal(dayStatus(run, 1, '2026-01-01'), 'today');
+  assert.equal(dayStatus(run, 2, '2026-01-01'), 'locked');
+  run.done[1] = { date: '2026-01-01', logId: 'x' };
+  assert.equal(dayStatus(run, 1, '2026-01-01'), 'done');
+  assert.equal(dayStatus(run, 2, '2026-01-01'), 'tomorrow');
+  assert.equal(dayStatus(run, 2, '2026-01-02'), 'today');
+  assert.equal(doneCount(run), 1);
+  for (let n = 2; n <= 30; n++) run.done[n] = { date: `d${n}` };
+  assert.ok(isComplete(run));
+  assert.equal(latestTest({ tests: { 1: 4, '15': 9, '15.1': 30 } }, 20), 9);
+  assert.equal(latestTest({ tests: { 1: 4, 15: 9 } }, 15), 4);
+  assert.equal(latestTest({ tests: {} }, 5), null);
+});
+await test('buildDayPhases: prep + timed plank; circuit rounds; test phases untimed', () => {
+  const { buildDay, buildDayPhases, workSteps } = chall;
+  const p1 = buildDayPhases(buildDay('plank', 1), { prepSec: 5 });
+  assert.deepEqual(p1.map((p) => [p.type, p.duration]), [['prep', 5], ['work', 20]]);
+  assert.ok(p1.every((p) => p.say && p.label));
+  const abs = buildDay('abs', 1);
+  const pa = buildDayPhases(abs);
+  assert.equal(workSteps(pa), abs.rounds * abs.items.length);
+  assert.ok(pa.some((p) => p.label === 'Fine giro'));
+  assert.notEqual(pa[pa.length - 1].type, 'rest', 'no trailing rest');
+  const pt = buildDayPhases(buildDay('plank', 15));
+  assert.equal(pt[1].duration, null);
+  assert.ok(pt[1].data.test);
+  const sq = buildDayPhases(buildDay('squat', 15));
+  assert.equal(sq[1].duration, 60);
 });
 
 console.log(`\n${passed} passed, ${failed} failed${skipped ? `, ${skipped} skipped` : ''}`);

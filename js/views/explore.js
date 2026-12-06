@@ -30,7 +30,7 @@ function safe(fn, fb) {
 /** @param {HTMLElement} container  @param {{path:string[], query:Record<string,string>}} params */
 export async function render(container) {
   ui.setChrome({ title: 'Esplora', header: false, back: false });
-  const [programsR, figureR] = await Promise.allSettled([import('../engine/programs.js'), import('../figure/figure.js')]);
+  const [programsR, figureR, challengesR] = await Promise.allSettled([import('../engine/programs.js'), import('../figure/figure.js'), import('./challenges.js')]);
   const programs = programsR.status === 'fulfilled' ? programsR.value : {};
   const figure = figureR.status === 'fulfilled' ? figureR.value : {};
   const thumb = (id, size) => (id && figure.figureThumb ? safe(() => figure.figureThumb(id, { size }), '') : '');
@@ -75,5 +75,6 @@ export async function render(container) {
     h('header', { class: 'page-head' },
       h('div', { class: 't-cap' }, 'Allenati come vuoi'),
       h('h1', { class: 't-display page-title' }, 'Esplora')),
+    challengesR.status === 'fulfilled' ? safe(() => challengesR.value.promoCard(), null) : null,
     grid, quickSec, catList, extra));
 }

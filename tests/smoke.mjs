@@ -274,6 +274,37 @@ await step('9. progress: 5 sub-tabs render; body entry draws a chart', async () 
   await sleep(500);
 });
 
+// ---------------------------------------------------------------- 9b. challenges
+await step('9b. challenges: start plank challenge, complete day 1, logged + home card', async () => {
+  await go('#/explore');
+  await page.waitForSelector('#view a.ch-promo', { timeout: 5000 });
+  await go('#/challenges');
+  await waitText(/Plank 30 giorni/i, 5000);
+  await page.click('#view a.ch-card[href="#/challenges/plank"]');
+  await sleep(400);
+  await mustClick(/Inizia la sfida/i);
+  await page.waitForFunction(() => location.hash === '#/challenges/plank/day/1', null, { timeout: 5000 });
+  await sleep(300);
+  await mustClick(/^\s*Inizia\s*$/i);
+  await sleep(300);
+  await shot('challenge-player');
+  await waitText(/Giorno 1 completato/i, 20000);
+  await mustClick(/^\s*Salva\s*$/i);
+  await page.waitForFunction(() => location.hash.startsWith('#/challenges/plank'), null, { timeout: 5000 });
+  await sleep(400);
+  const st = await ls('ea:challenges');
+  const run = st?.active?.plank;
+  if (!run?.done?.[1]?.logId) throw new Error('day 1 not marked done: ' + JSON.stringify(st));
+  const w = (await ls('ea:workouts')) || [];
+  const log = w.find((x) => x.id === run.done[1].logId);
+  if (!log || log.kind !== 'challenge' || log.items[0].exId !== 'plank' || log.items[0].sets[0].done !== 20) throw new Error('challenge workout log invalid: ' + JSON.stringify(log));
+  const cells = await page.evaluate(() => ({ done: document.querySelectorAll('#view .ch-cell-done').length, next: document.querySelectorAll('#view .ch-cell-tomorrow, #view .ch-cell-today').length }));
+  if (cells.done !== 1 || cells.next !== 1) throw new Error(`grid state wrong: ${JSON.stringify(cells)}`);
+  await shot('challenge-detail');
+  await go('#/home');
+  await waitText(/Sfida in corso/i, 5000);
+});
+
 // ---------------------------------------------------------------- 10. settings
 await step('10. settings: export download; reset → onboarding', async () => {
   await go('#/settings');

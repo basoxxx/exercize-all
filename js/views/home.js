@@ -22,14 +22,15 @@ function safe(fn, fb) {
 
 /** Load sibling packages defensively: a broken module must not take the home screen down. */
 async function loadDeps() {
-  const [programs, stats, runs, figure] = await Promise.allSettled([
+  const [programs, stats, runs, figure, challenges] = await Promise.allSettled([
     import('../engine/programs.js'),
     import('../engine/stats.js'),
     import('../data/runs.js'),
     import('../figure/figure.js'),
+    import('./challenges.js'),
   ]);
   const val = (r) => (r.status === 'fulfilled' ? r.value : {});
-  return { programs: val(programs), stats: val(stats), runs: val(runs), figure: val(figure) };
+  return { programs: val(programs), stats: val(stats), runs: val(runs), figure: val(figure), challenges: val(challenges) };
 }
 
 function thumb(figure, exId, size) {
@@ -382,6 +383,7 @@ export async function render(container) {
     installBanner(),
     badgesBanner(),
     todayCard(ctx),
+    safe(() => deps.challenges.homeCards?.(), null),
     ringsCard(deps.stats, settings, plan),
     moduleCards(ctx),
     plan ? weekStrip(ctx) : null,

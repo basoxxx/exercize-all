@@ -14,6 +14,7 @@ export const ROUTES = {
   run: { load: () => import('./views/run.js'), tab: 'explore' },
   kegel: { load: () => import('./views/kegel.js'), tab: 'explore' },
   timers: { load: () => import('./views/timers.js'), tab: 'explore' },
+  challenges: { load: () => import('./views/challenges.js'), tab: 'explore' },
   progress: { load: () => import('./views/progress.js'), tab: 'progress' },
   settings: { load: () => import('./views/settings.js'), tab: 'settings' },
 };
