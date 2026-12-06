@@ -100,12 +100,12 @@ export const ANIMS = {
     ],
   },
   'bird-dog': {
-    base: 'quad', dur: 4000, mode: 'loop', pin: { joint: 'kneeF', x: 82 }, thumbT: 0.25,
+    base: 'quad', dur: 4000, mode: 'loop', pin: { joint: 'hip', x: 86 }, thumbT: 0.25,
     frames: [
       { t: 0, p: {} },
-      { t: 0.25, p: { uaN: 96, faN: 96, thF: -92, shF: -92, ftF: -60, hd: 98 } },
+      { t: 0.25, p: { uaN: 96, faN: 96, thF: -92, shF: -92, ftF: -20, hd: 98 } },
       { t: 0.5, p: {} },
-      { t: 0.75, p: { uaF: 96, faF: 96, thN: -92, shN: -92, ftN: -60, hd: 98 } },
+      { t: 0.75, p: { uaF: 96, faF: 96, thN: -92, shN: -92, ftN: -20, hd: 98 } },
     ],
   },
   crunch: {
@@ -138,7 +138,7 @@ export const ANIMS = {
   },
   // ======================= PUSH =======================
   'wall-pushup': {
-    base: 'stand', dur: 2600, pin: { joint: 'toeN', x: 76 }, props: wall(150),
+    base: 'stand', dur: 2600, pin: { joint: 'toeN', x: 76 }, props: wall(148),
     frames: [
       { t: 0, p: { sp: 164, ch: 164, hd: 168, thN: -22, shN: -22, ftN: 90, thF: -22, shF: -22, ftF: 90, uaN: 65, faN: 67, uaF: 65, faF: 67 } },
       { t: 1, p: { sp: 146, ch: 146, hd: 152, thN: -34, shN: -34, ftN: 90, thF: -34, shF: -34, ftF: 90, uaN: 5, faN: 141, uaF: 5, faF: 141 } },
@@ -193,8 +193,8 @@ export const ANIMS = {
   'chair-dip': {
     base: 'stand', dur: 2600, pin: { joint: 'handN', x: 66, y: 142 }, props: chair(38, 38, 'left'),
     frames: [
-      { t: 0, p: { sp: 176, ch: 176, hd: 178, uaN: -8, faN: -4, uaF: -8, faF: -4, thN: 79, shN: 38, ftN: 90, thF: 79, shF: 38, ftF: 90 } },
-      { t: 1, p: { sp: 176, ch: 176, hd: 178, uaN: -62, faN: -2, uaF: -62, faF: -2, thN: 110, shN: 9, ftN: 90, thF: 110, shF: 9, ftF: 90 } },
+      { t: 0, p: { sp: 176, ch: 176, hd: 178, uaN: -24, faN: -12, uaF: -24, faF: -12, thN: 88, shN: 26, ftN: 90, thF: 88, shF: 26, ftF: 90 } },
+      { t: 1, p: { sp: 176, ch: 176, hd: 178, uaN: -62, faN: -2, uaF: -62, faF: -2, thN: 108, shN: 15, ftN: 90, thF: 108, shF: 15, ftF: 90 } },
     ],
   },
   // ======================= PULL =======================
@@ -216,24 +216,24 @@ export const ANIMS = {
     base: 'prone', dur: 3200, pin: { joint: 'hip', x: 96 }, thumbT: 0.25,
     frames: [
       { t: 0, p: { ch: 98, hd: 100, uaN: -100, faN: -100, uaF: -100, faF: -100 } },
-      { t: 0.5, p: { ch: 99, hd: 101, uaN: -118, faN: 90, uaF: -118, faF: 90 } },
-      { t: 1, p: { ch: 99, hd: 101, uaN: 106, faN: 106, uaF: 106, faF: 106 } },
+      { t: 0.5, p: { ch: 99, hd: 101, uaN: -118, faN: -270, uaF: -118, faF: -270 } },
+      { t: 1, p: { ch: 99, hd: 101, uaN: -254, faN: -254, uaF: -254, faF: -254 } },
     ],
   },
   'towel-row': {
-    base: 'stand', dur: 2600, pin: { joint: 'ankleN', x: 150 },
-    props: [{ t: 'rect', x: 160, y: 20, w: 8, h: 160, r: 1 }, { t: 'circle', cx: 157, cy: 98, r: 3 }],
+    base: 'stand', dur: 2600, pin: { joint: 'ankleN', x: 172 },
+    props: [{ t: 'rect', x: 150, y: 20, w: 5, h: 160, r: 1 }, { t: 'circle', cx: 149, cy: 108, r: 3 }],
     frames: [
-      { t: 0, p: { sp: 195, ch: 195, hd: 191, thN: 15, shN: 15, ftN: 90, thF: 15, shF: 15, ftF: 90, uaN: 43, faN: 43, uaF: 43, faF: 43 } },
-      { t: 1, p: { sp: 182, ch: 182, hd: 180, thN: 2, shN: 2, ftN: 90, thF: 2, shF: 2, ftF: 90, uaN: -30, faN: 50, uaF: -30, faF: 50 } },
+      { t: 0, p: { sp: 211, ch: 211, hd: 207, thN: 31, shN: 31, ftN: 112, thF: 31, shF: 31, ftF: 112, uaN: 46, faN: 46, uaF: 46, faF: 46 } },
+      { t: 1, p: { sp: 198, ch: 198, hd: 192, thN: 18, shN: 18, ftN: 102, thF: 18, shF: 18, ftF: 102, uaN: -6, faN: 34, uaF: -6, faF: 34 } },
     ],
   },
   'table-row': {
     base: 'supine', dur: 2600, pin: { joint: 'toeN', x: 168 },
     props: [{ t: 'rect', x: 0, y: 92, w: 86, h: 6, r: 2 }, { t: 'line', x1: 8, y1: 98, x2: 8, y2: 180, w: 4 }, { t: 'line', x1: 80, y1: 98, x2: 80, y2: 180, w: 4 }],
     frames: [
-      { t: 0, p: { sp: -108, ch: -108, hd: -112, thN: 72, shN: 72, ftN: 160, thF: 72, shF: 72, ftF: 160, uaN: 148, faN: 148, uaF: 148, faF: 148 } },
-      { t: 1, p: { sp: -132, ch: -132, hd: -136, thN: 48, shN: 48, ftN: 140, thF: 48, shF: 48, ftF: 140, uaN: 20, faN: 194, uaF: 20, faF: 194 } },
+      { t: 0, p: { sp: -109, ch: -109, hd: -113, thN: 71, shN: 71, ftN: 160, thF: 71, shF: 71, ftF: 160, uaN: 146, faN: 146, uaF: 146, faF: 146 } },
+      { t: 1, p: { sp: -124, ch: -124, hd: -128, thN: 56, shN: 56, ftN: 146, thF: 56, shF: 56, ftF: 146, uaN: 66, faN: 195, uaF: 66, faF: 195 } },
     ],
   },
   'backpack-row': {
@@ -250,27 +250,26 @@ export const ANIMS = {
       { t: 1, p: { uaN: 10, faN: 158, uaF: 10, faF: 158 } },
     ],
   },
-  'dead-hang': { base: 'hang', dur: 3500, hold: true, pin: { joint: 'handN', x: 100, y: 32 }, props: bar(32), frames: [{ t: 0, p: { thN: 4, shN: -6, thF: 4, shF: -6 } }] },
+  'dead-hang': { base: 'hang', dur: 3500, hold: true, pin: { joint: 'handN', x: 100, y: 20 }, props: bar(20), frames: [{ t: 0, p: { thN: 28, shN: -62, ftN: 20, thF: 34, shF: -56, ftF: 26 } }] },
   'negative-pullup': {
-    base: 'hang', dur: 5000, mode: 'loop', pin: { joint: 'handN', x: 100, y: 32 }, props: bar(32), thumbT: 0,
+    base: 'hang', dur: 5000, mode: 'loop', pin: { joint: 'handN', x: 100, y: 20 }, props: bar(20), thumbT: 0,
     frames: [
-      { t: 0, p: { uaN: 32, faN: 172, uaF: 32, faF: 172, sp: 176, ch: 172, hd: 182, thN: 14, shN: -12, thF: 14, shF: -12 }, ease: 'inOut' },
-      { t: 0.15, p: { uaN: 32, faN: 172, uaF: 32, faF: 172, sp: 176, ch: 172, hd: 182, thN: 14, shN: -12, thF: 14, shF: -12 } },
-      { t: 0.78, p: { thN: 4, shN: -6, thF: 4, shF: -6 }, ease: 'linear' },
-      { t: 0.88, p: { thN: 4, shN: -6, thF: 4, shF: -6 } },
+      { t: 0, p: { uaN: 32, faN: 172, uaF: 32, faF: 172, sp: 176, ch: 172, hd: 182, thN: 18, shN: -30, thF: 24, shF: -26 }, ease: 'inOut' },
+      { t: 0.15, p: { uaN: 32, faN: 172, uaF: 32, faF: 172, sp: 176, ch: 172, hd: 182, thN: 18, shN: -30, thF: 24, shF: -26 } },
+      { t: 0.78, p: { thN: 28, shN: -62, ftN: 20, thF: 34, shF: -56, ftF: 26 }, ease: 'linear' },
+      { t: 0.88, p: { thN: 28, shN: -62, ftN: 20, thF: 34, shF: -56, ftF: 26 } },
     ],
   },
   pullup: {
-    base: 'hang', dur: 2600, pin: { joint: 'handN', x: 100, y: 32 }, props: bar(32),
+    base: 'hang', dur: 2600, pin: { joint: 'handN', x: 100, y: 20 }, props: bar(20),
     frames: [
-      { t: 0, p: { thN: 4, shN: -6, thF: 4, shF: -6 } },
-      { t: 1, p: { uaN: 32, faN: 172, uaF: 32, faF: 172, sp: 176, ch: 172, hd: 182, thN: 14, shN: -12, thF: 14, shF: -12 } },
+      { t: 0, p: { thN: 28, shN: -62, ftN: 20, thF: 34, shF: -56, ftF: 26 } },
+      { t: 1, p: { uaN: 32, faN: 172, uaF: 32, faF: 172, sp: 176, ch: 172, hd: 182, thN: 18, shN: -30, thF: 24, shF: -26 } },
     ],
   },
-
   // ======================= LEGS =======================
   'chair-squat': {
-    base: 'stand', dur: 2800, pin: { joint: 'ankleN', x: 104 }, props: chair(42, 36, 'left'),
+    base: 'stand', dur: 2800, pin: { joint: 'ankleN', x: 104 }, props: chair(52, 33, 'left'),
     frames: [
       { t: 0, p: { uaN: 6, faN: 6, uaF: 6, faF: 6 } },
       { t: 1, p: { sp: 150, ch: 150, hd: 158, thN: 82, shN: -18, thF: 82, shF: -18, uaN: 88, faN: 92, uaF: 88, faF: 92 } },
@@ -285,8 +284,8 @@ export const ANIMS = {
     frames: [
       { t: 0, p: { uaN: 6, faN: 10, uaF: 6, faF: 10 } },
       { t: 0.3, p: { sp: 150, ch: 148, hd: 158, thN: 76, shN: -26, thF: 76, shF: -26, uaN: -40, faN: -30, uaF: -40, faF: -30 } },
-      { t: 0.44, p: { sp: 176, ch: 178, thN: 2, shN: -2, ftN: 40, thF: 2, shF: -2, ftF: 40, uaN: 150, faN: 160, uaF: 150, faF: 160 }, ease: 'out' },
-      { t: 0.56, p: { sp: 178, ch: 180, thN: 4, shN: -2, ftN: 30, thF: 4, shF: -2, ftF: 30, uaN: 160, faN: 170, uaF: 160, faF: 170, lift: 24 }, ease: 'out' },
+      { t: 0.44, p: { sp: 176, ch: 178, thN: 2, shN: -2, ftN: 40, thF: 2, shF: -2, ftF: 40, uaN: 136, faN: 146, uaF: 136, faF: 146 }, ease: 'out' },
+      { t: 0.56, p: { sp: 178, ch: 180, thN: 4, shN: -2, ftN: 30, thF: 4, shF: -2, ftF: 30, uaN: 140, faN: 148, uaF: 140, faF: 148, lift: 14 }, ease: 'out' },
       { t: 0.7, p: { sp: 176, thN: 6, shN: -4, ftN: 50, thF: 6, shF: -4, ftF: 50, uaN: 90, faN: 100, uaF: 90, faF: 100, lift: 0 }, ease: 'in' },
       { t: 0.84, p: { sp: 160, ch: 158, hd: 166, thN: 50, shN: -22, thF: 50, shF: -22, uaN: 70, faN: 90, uaF: 70, faF: 90 } },
     ],
@@ -294,30 +293,30 @@ export const ANIMS = {
   'split-squat': {
     base: 'stand', dur: 2600, pin: { joint: 'ankleN', x: 122 },
     frames: [
-      { t: 0, p: { thN: 20, shN: 0, ftN: 90, thF: -22, shF: -22, ftF: 30, uaN: 0, faN: 4, uaF: 0, faF: 4 } },
-      { t: 1, p: { sp: 178, thN: 84, shN: -2, ftN: 90, thF: -6, shF: -88, ftF: 0, uaN: 4, faN: 8, uaF: 4, faF: 8 } },
+      { t: 0, p: { thN: 32, shN: 10, ftN: 90, thF: -36, shF: -42, ftF: 26, uaN: 0, faN: 4, uaF: 0, faF: 4 } },
+      { t: 1, p: { sp: 178, thN: 78, shN: -11, ftN: 90, thF: -3, shF: -100, ftF: 1, uaN: 4, faN: 8, uaF: 4, faF: 8 } },
     ],
   },
   'reverse-lunge': {
-    base: 'stand', dur: 2800, pin: { joint: 'ankleN', x: 118 },
+    base: 'stand', dur: 2800, pin: { joint: 'ankleN', x: 122 },
     frames: [
       { t: 0, p: {} },
-      { t: 0.45, p: { thN: 20, shN: -8, thF: -14, shF: -50, ftF: 40, uaN: 20, faN: 40, uaF: 20, faF: 40 } },
-      { t: 1, p: { sp: 178, thN: 84, shN: -2, ftN: 90, thF: -6, shF: -88, ftF: 0, uaN: 4, faN: 8, uaF: 4, faF: 8 } },
+      { t: 0.45, p: { thN: 22, shN: -6, thF: -20, shF: -56, ftF: 30, uaN: 14, faN: 30, uaF: 14, faF: 30 } },
+      { t: 1, p: { sp: 178, thN: 78, shN: -11, ftN: 90, thF: -3, shF: -100, ftF: 1, uaN: 4, faN: 8, uaF: 4, faF: 8 } },
     ],
   },
   'bulgarian-split-squat': {
     base: 'stand', dur: 2800, pin: { joint: 'ankleN', x: 136 }, props: chair(26, 36, 'left'),
     frames: [
-      { t: 0, p: { thN: 14, shN: 0, ftN: 90, thF: -38, shF: -68, ftF: -80, uaN: 0, faN: 6, uaF: 0, faF: 6 } },
-      { t: 1, p: { sp: 172, ch: 174, thN: 82, shN: -12, ftN: 90, thF: -6, shF: -96, ftF: -110, uaN: 4, faN: 10, uaF: 4, faF: 10 } },
+      { t: 0, p: { thN: 24, shN: 14, ftN: 90, thF: -56, shF: -80, ftF: -110, uaN: 0, faN: 6, uaF: 0, faF: 6 } },
+      { t: 1, p: { sp: 174, ch: 176, thN: 77, shN: 15, ftN: 90, thF: -37, shF: -143, ftF: -110, uaN: 4, faN: 10, uaF: 4, faF: 10 } },
     ],
   },
   'side-lunge': {
     view: 'front', base: 'frontStand', dur: 2800, pin: { joint: 'ankleF', x: 64 },
     frames: [
-      { t: 0, p: { thN: 22, shN: 22, ftN: 40, thF: -22, shF: -22, ftF: -40, uaN: -18, faN: -150, uaF: 18, faF: 150 } },
-      { t: 1, p: { sp: 172, ch: 176, hd: 178, thN: 64, shN: -8, ftN: 40, thF: -52, shF: -52, ftF: -40, uaN: -14, faN: -140, uaF: 22, faF: 140 } },
+      { t: 0, p: { thN: 22, shN: 22, ftN: 40, thF: -22, shF: -22, ftF: -40, uaN: 18, faN: -95, uaF: -18, faF: 95 } },
+      { t: 1, p: { sp: 176, ch: 178, thN: 46, shN: -16, ftN: 40, thF: -36, shF: -36, ftF: -40, uaN: 22, faN: -90, uaF: -14, faF: 100 } },
     ],
   },
   'wall-sit': {
@@ -367,18 +366,18 @@ export const ANIMS = {
   'high-knees': {
     base: 'stand', dur: 720, mode: 'loop', pin: { joint: 'hip', x: 98 }, thumbT: 0.25,
     frames: [
-      { t: 0, p: { sp: 178, ftN: 60, ftF: 60, uaN: 10, faN: 90, uaF: 10, faF: 90, lift: 3 } },
+      { t: 0, p: { sp: 178, ftN: 60, ftF: 60, uaN: 10, faN: 120, uaF: 10, faF: 120, lift: 3 } },
       { t: 0.25, p: { sp: 178, thN: 98, shN: 6, ftN: 70, ftF: 60, uaN: -40, faN: 50, uaF: 50, faF: 150 } },
-      { t: 0.5, p: { sp: 178, ftN: 60, ftF: 60, uaN: 10, faN: 90, uaF: 10, faF: 90, lift: 3 } },
+      { t: 0.5, p: { sp: 178, ftN: 60, ftF: 60, uaN: 10, faN: 120, uaF: 10, faF: 120, lift: 3 } },
       { t: 0.75, p: { sp: 178, thF: 98, shF: 6, ftF: 70, ftN: 60, uaF: -40, faF: 50, uaN: 50, faN: 150 } },
     ],
   },
   'butt-kicks': {
     base: 'stand', dur: 760, mode: 'loop', pin: { joint: 'hip', x: 100 }, thumbT: 0.25,
     frames: [
-      { t: 0, p: { sp: 176, ftN: 60, ftF: 60, uaN: 10, faN: 90, uaF: 10, faF: 90, lift: 3 } },
+      { t: 0, p: { sp: 176, ftN: 60, ftF: 60, uaN: 10, faN: 120, uaF: 10, faF: 120, lift: 3 } },
       { t: 0.25, p: { sp: 176, thN: -6, shN: -168, ftN: -120, ftF: 64, uaN: 40, faN: 140, uaF: -36, faF: 50 } },
-      { t: 0.5, p: { sp: 176, ftN: 60, ftF: 60, uaN: 10, faN: 90, uaF: 10, faF: 90, lift: 3 } },
+      { t: 0.5, p: { sp: 176, ftN: 60, ftF: 60, uaN: 10, faN: 120, uaF: 10, faF: 120, lift: 3 } },
       { t: 0.75, p: { sp: 176, thF: -6, shF: -168, ftF: -120, ftN: 64, uaF: 40, faF: 140, uaN: -36, faN: 50 } },
     ],
   },
@@ -392,10 +391,10 @@ export const ANIMS = {
   'skater-jump': {
     view: 'front', base: 'frontStand', dur: 1400, mode: 'loop', thumbT: 0,
     frames: [
-      { t: 0, p: { x: 124, sp: 172, ch: 176, thN: 28, shN: -12, ftN: 30, thF: 30, shF: 60, ftF: 80, uaN: -40, faN: -60, uaF: -50, faF: -80 } },
-      { t: 0.25, p: { x: 100, sp: 180, thN: 6, shN: -4, ftN: 30, thF: -6, shF: 4, ftF: -30, uaN: 20, faN: 30, uaF: -20, faF: -30, lift: 14 }, ease: 'out' },
-      { t: 0.5, p: { x: 76, sp: 188, ch: 184, thF: -28, shF: 12, ftF: -30, thN: -30, shN: -60, ftN: -80, uaF: 40, faF: 60, uaN: 50, faN: 80 }, ease: 'in' },
-      { t: 0.75, p: { x: 100, sp: 180, thN: 6, shN: -4, ftN: 30, thF: -6, shF: 4, ftF: -30, uaN: 20, faN: 30, uaF: -20, faF: -30, lift: 14 }, ease: 'out' },
+      { t: 0, p: { x: 122, sp: 170, ch: 174, thN: 12, shN: -4, ftN: 30, thF: 14, shF: 36, ftF: 70, uaN: -30, faN: -50, uaF: -40, faF: -60 } },
+      { t: 0.25, p: { x: 100, sp: 180, thN: 8, shN: 2, ftN: 30, thF: -8, shF: -2, ftF: -30, uaN: 30, faN: 30, uaF: -30, faF: -30, lift: 14 }, ease: 'out' },
+      { t: 0.5, p: { x: 78, sp: 190, ch: 186, thF: -12, shF: 4, ftF: -30, thN: -14, shN: -36, ftN: -70, uaF: 30, faF: 50, uaN: 40, faN: 60 }, ease: 'in' },
+      { t: 0.75, p: { x: 100, sp: 180, thN: 8, shN: 2, ftN: 30, thF: -8, shF: -2, ftF: -30, uaN: 30, faN: 30, uaF: -30, faF: -30, lift: 14 }, ease: 'out' },
     ],
   },
   'half-burpee': {
@@ -417,8 +416,8 @@ export const ANIMS = {
       { t: 0.42, p: { x: 76, sp: 92, ch: 92, hd: 98, thN: -88, shN: -88, ftN: 10, thF: -88, shF: -88, ftF: 10, uaN: -70, faN: 75, uaF: -70, faF: 75 } },
       { t: 0.54, p: { x: 76, sp: 107, ch: 107, hd: 112, thN: -73, shN: -73, ftN: 10, thF: -73, shF: -73, ftF: 10, uaN: 0, faN: 0, uaF: 0, faF: 0 } },
       { t: 0.68, p: { x: 92, sp: 120, ch: 112, hd: 120, thN: 98, shN: -40, ftN: 70, thF: 98, shF: -40, ftF: 70, uaN: 10, faN: 10, uaF: 10, faF: 10 } },
-      { t: 0.8, p: { x: 92, sp: 178, thN: 2, shN: -2, ftN: 40, thF: 2, shF: -2, ftF: 40, uaN: 160, faN: 170, uaF: 160, faF: 170, lift: 0 }, ease: 'out' },
-      { t: 0.88, p: { x: 92, sp: 180, thN: 4, shN: -2, ftN: 30, thF: 4, shF: -2, ftF: 30, uaN: 170, faN: 175, uaF: 170, faF: 175, lift: 20 }, ease: 'out' },
+      { t: 0.8, p: { x: 92, sp: 178, thN: 2, shN: -2, ftN: 40, thF: 2, shF: -2, ftF: 40, uaN: 136, faN: 146, uaF: 136, faF: 146, lift: 0 }, ease: 'out' },
+      { t: 0.88, p: { x: 92, sp: 180, thN: 4, shN: -2, ftN: 30, thF: 4, shF: -2, ftF: 30, uaN: 140, faN: 148, uaF: 140, faF: 148, lift: 8 }, ease: 'out' },
     ],
   },
 
@@ -453,12 +452,12 @@ export const ANIMS = {
   },
   'child-pose': {
     base: 'quad', dur: 4000, hold: true, pin: { joint: 'kneeN', x: 92 },
-    frames: [{ t: 0, p: { sp: 62, ch: 82, hd: 50, thN: 70, shN: -90, ftN: -90, thF: 70, shF: -90, ftF: -90, uaN: 95, faN: 92, uaF: 95, faF: 92 } }],
+    frames: [{ t: 0, p: { sp: 76, ch: 95, hd: 64, thN: 61, shN: -90, ftN: -90, thF: 61, shF: -90, ftF: -90, uaN: 70, faN: 69, uaF: 70, faF: 69 } }],
   },
   cobra: {
     base: 'prone', dur: 4400, pin: { joint: 'hip', x: 84 },
     frames: [
-      { t: 0, p: { sp: 98, ch: 112, hd: 120, uaN: -20, faN: 30, uaF: -20, faF: 30 } },
+      { t: 0, p: { sp: 98, ch: 112, hd: 120, uaN: -28, faN: 22, uaF: -28, faF: 22 } },
       { t: 1, p: { sp: 108, ch: 142, hd: 158, uaN: 6, faN: 6, uaF: 6, faF: 6 } },
     ],
   },
@@ -493,8 +492,8 @@ export const ANIMS = {
   'figure-4': {
     base: 'hook', dur: 4400, pin: { joint: 'neck', x: 64 },
     frames: [
-      { t: 0, p: { thF: 152, shF: 64, ftF: 100, thN: 112, shN: 176, ftN: 120, uaN: 150, faN: 172, uaF: 150, faF: 172 } },
-      { t: 1, p: { thF: 172, shF: 76, ftF: 110, thN: 128, shN: 196, ftN: 140, uaN: 162, faN: 160, uaF: 162, faF: 160 } },
+      { t: 0, p: { ch: -96, hd: -98, thF: 150, shF: 70, ftF: 100, thN: 100, shN: 205, ftN: 120, uaN: 110, faN: 111, uaF: 110, faF: 111 } },
+      { t: 1, p: { ch: -100, hd: -104, thF: 168, shF: 80, ftF: 110, thN: 114, shN: 220, ftN: 130, uaN: 115, faN: 115, uaF: 115, faF: 115 } },
     ],
   },
   'calf-stretch': {

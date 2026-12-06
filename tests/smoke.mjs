@@ -44,6 +44,8 @@ page.on('response', (r) => {
 async function step(name, fn) {
   currentStep = name;
   const before = problems.length;
+  // sheets/toasts left open by a previous step must not capture clicks
+  await page.evaluate(() => document.querySelectorAll('#overlay-root .sheet-backdrop, #overlay-root .toast').forEach((e) => e.remove())).catch(() => {});
   try { await fn(); } catch (e) { results.push({ name, ok: false, err: String(e.message || e).split('\n')[0] }); console.log(`  FAIL  ${name}\n          ${String(e.message || e).split('\n')[0]}`); return; }
   const newProblems = problems.slice(before);
   if (newProblems.length) { results.push({ name, ok: false, err: newProblems[0] }); console.log(`  FAIL  ${name}\n          ${newProblems.slice(0, 3).join('\n          ')}`); } else { results.push({ name, ok: true }); console.log(`  ok    ${name}`); }
@@ -154,7 +156,8 @@ await step('5. workout: play to the summary; log saved; "La prossima volta"', as
   await sleep(500);
   await shot('player');
   let done = false;
-  for (let i = 0; i < 700 && !done; i++) {
+  const deadline = Date.now() + 90000;
+  for (let i = 0; i < 700 && !done && Date.now() < deadline; i++) {
     if (/La prossima volta/i.test(await bodyText())) { done = true; break; }
     if (await clickText(/Fatto/i)) { await sleep(120); continue; }
     if (await clickText(/^\s*Giusto\s*$/i)) { await sleep(120); continue; }
