@@ -291,8 +291,21 @@ export function stepper({ value, min = -Infinity, max = Infinity, step = 1, form
     if (next === cur) return;
     cur = next; paint(); onChange?.(cur);
   };
-  minus.addEventListener('click', () => change(-step));
-  plus.addEventListener('click', () => change(step));
+  // Tap = one step; press and hold = auto-repeat (accelerating). Keyboard activation uses click.
+  const wire = (btn, d) => {
+    let t = null, viaPointer = false;
+    const stop = () => { clearTimeout(t); t = null; };
+    const repeat = (delay) => { t = setTimeout(() => { if (btn.disabled || !btn.isConnected) { stop(); viaPointer = false; return; } change(d); repeat(Math.max(40, delay * 0.85)); }, delay); };
+    btn.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;
+      viaPointer = true; change(d); stop(); repeat(420);
+    });
+    for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) btn.addEventListener(ev, stop);
+    btn.addEventListener('click', () => { if (viaPointer) { viaPointer = false; return; } change(d); });
+    btn.addEventListener('contextmenu', (e) => e.preventDefault());
+  };
+  wire(minus, -step);
+  wire(plus, step);
   paint();
   const el = h('div', { class: 'stepper' }, minus, valEl, plus);
   el.setValue = (v) => { cur = Number(v) || 0; paint(); };
