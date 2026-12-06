@@ -103,9 +103,9 @@ export const ANIMS = {
     base: 'quad', dur: 4000, mode: 'loop', pin: { joint: 'kneeF', x: 82 }, thumbT: 0.25,
     frames: [
       { t: 0, p: {} },
-      { t: 0.25, p: { uaN: 172, faN: 172, thF: -90, shF: -90, ftF: -40, hd: 96 } },
+      { t: 0.25, p: { uaN: 96, faN: 96, thF: -92, shF: -92, ftF: -60, hd: 98 } },
       { t: 0.5, p: {} },
-      { t: 0.75, p: { uaF: 172, faF: 172, thN: -90, shN: -90, ftN: -40, hd: 96 } },
+      { t: 0.75, p: { uaF: 96, faF: 96, thN: -92, shN: -92, ftN: -60, hd: 98 } },
     ],
   },
   crunch: {
@@ -133,72 +133,70 @@ export const ANIMS = {
     base: 'supine', dur: 2400, pin: { joint: 'hip', x: 100 },
     frames: [
       { t: 0, p: { uaN: -94, faN: -94, uaF: -94, faF: -94, thN: 96, shN: 96, ftN: 110, thF: 96, shF: 96, ftF: 110 } },
-      { t: 1, p: { sp: -132, ch: -140, hd: -146, uaN: 140, faN: 140, uaF: 140, faF: 140, thN: 138, shN: 138, ftN: 150, thF: 138, shF: 138, ftF: 150 } },
+      { t: 1, p: { sp: -132, ch: -140, hd: -146, uaN: -220, faN: -220, uaF: -220, faF: -220, thN: 138, shN: 138, ftN: 150, thF: 138, shF: 138, ftF: 150 } },
     ],
   },
-
   // ======================= PUSH =======================
   'wall-pushup': {
     base: 'stand', dur: 2600, pin: { joint: 'toeN', x: 76 }, props: wall(150),
     frames: [
-      { t: 0, p: { sp: 158, ch: 158, hd: 162, thN: -22, shN: -22, ftN: 90, thF: -22, shF: -22, ftF: 90, uaN: 84, faN: 84, uaF: 84, faF: 84 } },
-      { t: 1, p: { sp: 144, ch: 144, hd: 150, thN: -36, shN: -36, ftN: 90, thF: -36, shF: -36, ftF: 90, uaN: -6, faN: 128, uaF: -6, faF: 128 } },
+      { t: 0, p: { sp: 164, ch: 164, hd: 168, thN: -22, shN: -22, ftN: 90, thF: -22, shF: -22, ftF: 90, uaN: 65, faN: 67, uaF: 65, faF: 67 } },
+      { t: 1, p: { sp: 146, ch: 146, hd: 152, thN: -34, shN: -34, ftN: 90, thF: -34, shF: -34, ftF: 90, uaN: 5, faN: 141, uaF: 5, faF: 141 } },
     ],
   },
   'incline-pushup': {
     base: 'plank', dur: 2600, pin: { joint: 'handN', x: 148 }, props: chair(136, 36, 'right'),
     frames: [
-      { t: 0, p: { sp: 128, ch: 128, hd: 132, thN: -52, shN: -52, ftN: 30, thF: -52, shF: -52, ftF: 30, uaN: 10, faN: 10, uaF: 10, faF: 10 } },
-      { t: 1, p: { sp: 116, ch: 116, hd: 120, thN: -64, shN: -64, ftN: 22, thF: -64, shF: -64, ftF: 22, uaN: -62, faN: 54, uaF: -62, faF: 54 } },
+      { t: 0, p: { sp: 131, ch: 131, hd: 135, thN: -52, shN: -52, ftN: 34, thF: -52, shF: -52, ftF: 34, uaN: 4, faN: 4, uaF: 4, faF: 4 } },
+      { t: 1, p: { sp: 113, ch: 113, hd: 119, thN: -65, shN: -65, ftN: 24, thF: -65, shF: -65, ftF: 24, uaN: -80, faN: 40, uaF: -80, faF: 40 } },
     ],
   },
   'knee-pushup': {
     base: 'plank', dur: 2400, pin: { joint: 'handN', x: 144 },
     frames: [
-      { t: 0, p: { sp: 112, ch: 112, hd: 116, thN: -68, shN: -98, ftN: -150, thF: -68, shF: -98, ftF: -150 } },
-      { t: 1, p: { sp: 96, ch: 96, hd: 102, thN: -80, shN: -96, ftN: -150, thF: -80, shF: -96, ftF: -150, uaN: -72, faN: 62, uaF: -72, faF: 62 } },
+      { t: 0, p: { sp: 124, ch: 124, hd: 128, thN: -60, shN: -98, ftN: -150, thF: -60, shF: -98, ftF: -150 } },
+      { t: 1, p: { sp: 104, ch: 104, hd: 110, thN: -77, shN: -98, ftN: -150, thF: -77, shF: -98, ftF: -150, uaN: -80, faN: 40, uaF: -80, faF: 40 } },
     ],
   },
   pushup: {
     base: 'plank', dur: 2600, pin: { joint: 'handN', x: 138 },
-    frames: [{ t: 0, p: {} }, { t: 1, p: { sp: 92, ch: 92, hd: 98, thN: -88, shN: -88, thF: -88, shF: -88, uaN: -70, faN: 75, uaF: -70, faF: 75 } }],
+    frames: [{ t: 0, p: {} }, { t: 1, p: { sp: 98, ch: 98, hd: 104, thN: -88, shN: -88, thF: -88, shF: -88, uaN: -80, faN: 40, uaF: -80, faF: 40 } }],
   },
   'wide-pushup': {
-    base: 'plank', dur: 2600, pin: { joint: 'handN', x: 140 },
+    base: 'plank', dur: 2600, pin: { joint: 'handN', x: 142 },
     frames: [
-      { t: 0, p: { uaN: 6, faN: 6, uaF: 6, faF: 6 } },
-      { t: 1, p: { sp: 92, ch: 92, hd: 98, thN: -88, shN: -88, thF: -88, shF: -88, uaN: -40, faN: 70, uaF: -40, faF: 70 } },
+      { t: 0, p: { uaN: 8, faN: 8, uaF: 8, faF: 8 } },
+      { t: 1, p: { sp: 97, ch: 97, hd: 103, thN: -87, shN: -87, thF: -87, shF: -87, uaN: -62, faN: 68, uaF: -62, faF: 68 } },
     ],
   },
   'diamond-pushup': {
     base: 'plank', dur: 2600, pin: { joint: 'handN', x: 134 },
     frames: [
-      { t: 0, p: { uaN: -6, faN: -4, uaF: -6, faF: -4 } },
-      { t: 1, p: { sp: 93, ch: 93, hd: 98, thN: -87, shN: -87, thF: -87, shF: -87, uaN: -96, faN: 52, uaF: -96, faF: 52 } },
+      { t: 0, p: { uaN: -8, faN: -6, uaF: -8, faF: -6 } },
+      { t: 1, p: { sp: 99, ch: 99, hd: 104, thN: -86, shN: -86, thF: -86, shF: -86, uaN: -98, faN: 22, uaF: -98, faF: 22 } },
     ],
   },
   'decline-pushup': {
-    base: 'plank', dur: 2600, pin: { joint: 'handN', x: 150 }, props: chair(32, 40, 'left'),
+    base: 'plank', dur: 2600, pin: { joint: 'handN', x: 150 }, props: chair(20, 40, 'left', 36),
     frames: [
-      { t: 0, p: { sp: 96, ch: 96, hd: 104, thN: -90, shN: -90, ftN: 0, thF: -90, shF: -90, ftF: 0, uaN: 0, faN: 0, uaF: 0, faF: 0 } },
-      { t: 1, p: { sp: 80, ch: 80, hd: 88, thN: -104, shN: -104, ftN: -10, thF: -104, shF: -104, ftF: -10, uaN: -74, faN: 72, uaF: -74, faF: 72 } },
+      { t: 0, p: { sp: 86, ch: 86, hd: 92, thN: -94, shN: -94, ftN: 0, thF: -94, shF: -94, ftF: 0, uaN: 0, faN: 0, uaF: 0, faF: 0 } },
+      { t: 1, p: { sp: 74, ch: 74, hd: 80, thN: -106, shN: -106, ftN: -10, thF: -106, shF: -106, ftF: -10, uaN: -68, faN: 56, uaF: -68, faF: 56 } },
     ],
   },
   'pike-pushup': {
     base: 'plank', dur: 2600, pin: { joint: 'handN', x: 128 },
     frames: [
-      { t: 0, p: { sp: 40, ch: 36, hd: 30, uaN: 36, faN: 36, uaF: 36, faF: 36, thN: -24, shN: -24, ftN: 40, thF: -24, shF: -24, ftF: 40 } },
-      { t: 1, p: { sp: 50, ch: 64, hd: 52, uaN: -40, faN: 40, uaF: -40, faF: 40, thN: -30, shN: -30, ftN: 36, thF: -30, shF: -30, ftF: 36 } },
+      { t: 0, p: { sp: 35, ch: 35, hd: 29, uaN: 35, faN: 35, uaF: 35, faF: 35, thN: -19, shN: -19, ftN: 39, thF: -19, shF: -19, ftF: 39 } },
+      { t: 1, p: { sp: 39, ch: 43, hd: 36, uaN: -28, faN: 60, uaF: -28, faF: 60, thN: -32, shN: -32, ftN: 39, thF: -32, shF: -32, ftF: 39 } },
     ],
   },
   'chair-dip': {
     base: 'stand', dur: 2600, pin: { joint: 'handN', x: 66, y: 142 }, props: chair(38, 38, 'left'),
     frames: [
-      { t: 0, p: { sp: 176, ch: 176, hd: 178, uaN: -8, faN: -4, uaF: -8, faF: -4, thN: 84, shN: 4, ftN: 90, thF: 84, shF: 4, ftF: 90 } },
-      { t: 1, p: { sp: 172, ch: 172, hd: 176, uaN: -78, faN: -4, uaF: -78, faF: -4, thN: 112, shN: 22, ftN: 90, thF: 112, shF: 22, ftF: 90 } },
+      { t: 0, p: { sp: 176, ch: 176, hd: 178, uaN: -8, faN: -4, uaF: -8, faF: -4, thN: 79, shN: 38, ftN: 90, thF: 79, shF: 38, ftF: 90 } },
+      { t: 1, p: { sp: 176, ch: 176, hd: 178, uaN: -62, faN: -2, uaF: -62, faF: -2, thN: 110, shN: 9, ftN: 90, thF: 110, shF: 9, ftF: 90 } },
     ],
   },
-
   // ======================= PULL =======================
   superman: {
     base: 'prone', dur: 2600, pin: { joint: 'hip', x: 96 },
@@ -223,26 +221,26 @@ export const ANIMS = {
     ],
   },
   'towel-row': {
-    base: 'stand', dur: 2600, pin: { joint: 'toeN', x: 140 },
-    props: [{ t: 'rect', x: 160, y: 20, w: 8, h: 160, r: 1 }, { t: 'circle', cx: 157, cy: 112, r: 3 }],
+    base: 'stand', dur: 2600, pin: { joint: 'ankleN', x: 150 },
+    props: [{ t: 'rect', x: 160, y: 20, w: 8, h: 160, r: 1 }, { t: 'circle', cx: 157, cy: 98, r: 3 }],
     frames: [
-      { t: 0, p: { sp: 205, ch: 205, hd: 200, thN: 25, shN: 25, ftN: 90, thF: 25, shF: 25, ftF: 90, uaN: 108, faN: 108, uaF: 108, faF: 108 } },
-      { t: 1, p: { sp: 192, ch: 192, hd: 188, thN: 12, shN: 12, ftN: 90, thF: 12, shF: 12, ftF: 90, uaN: -24, faN: 92, uaF: -24, faF: 92 } },
+      { t: 0, p: { sp: 195, ch: 195, hd: 191, thN: 15, shN: 15, ftN: 90, thF: 15, shF: 15, ftF: 90, uaN: 43, faN: 43, uaF: 43, faF: 43 } },
+      { t: 1, p: { sp: 182, ch: 182, hd: 180, thN: 2, shN: 2, ftN: 90, thF: 2, shF: 2, ftF: 90, uaN: -30, faN: 50, uaF: -30, faF: 50 } },
     ],
   },
   'table-row': {
     base: 'supine', dur: 2600, pin: { joint: 'toeN', x: 168 },
-    props: [{ t: 'rect', x: 22, y: 92, w: 96, h: 6, r: 2 }, { t: 'line', x1: 26, y1: 98, x2: 26, y2: 180, w: 4 }, { t: 'line', x1: 114, y1: 98, x2: 114, y2: 180, w: 4 }],
+    props: [{ t: 'rect', x: 0, y: 92, w: 86, h: 6, r: 2 }, { t: 'line', x1: 8, y1: 98, x2: 8, y2: 180, w: 4 }, { t: 'line', x1: 80, y1: 98, x2: 80, y2: 180, w: 4 }],
     frames: [
-      { t: 0, p: { sp: -108, ch: -108, hd: -112, thN: 72, shN: 72, ftN: 160, thF: 72, shF: 72, ftF: 160, uaN: 176, faN: 176, uaF: 176, faF: 176 } },
-      { t: 1, p: { sp: -122, ch: -122, hd: -126, thN: 58, shN: 58, ftN: 150, thF: 58, shF: 58, ftF: 150, uaN: 40, faN: 168, uaF: 40, faF: 168 } },
+      { t: 0, p: { sp: -108, ch: -108, hd: -112, thN: 72, shN: 72, ftN: 160, thF: 72, shF: 72, ftF: 160, uaN: 148, faN: 148, uaF: 148, faF: 148 } },
+      { t: 1, p: { sp: -132, ch: -132, hd: -136, thN: 48, shN: 48, ftN: 140, thF: 48, shF: 48, ftF: 140, uaN: 20, faN: 194, uaF: 20, faF: 194 } },
     ],
   },
   'backpack-row': {
-    base: 'stand', dur: 2600, pin: { joint: 'ankleN', x: 88 }, props: chair(140, 36, 'right'), attach: [backpack('handN')],
+    base: 'stand', dur: 2600, pin: { joint: 'ankleN', x: 88 }, props: chair(126, 36, 'right'), attach: [backpack('handN')],
     frames: [
-      { t: 0, p: { sp: 104, ch: 104, hd: 112, thN: 12, shN: -6, thF: -14, shF: -22, uaN: 2, faN: 2, uaF: 40, faF: 22 } },
-      { t: 1, p: { sp: 104, ch: 106, hd: 112, thN: 12, shN: -6, thF: -14, shF: -22, uaN: -128, faN: 4, uaF: 40, faF: 22 } },
+      { t: 0, p: { sp: 104, ch: 104, hd: 112, thN: 12, shN: -6, thF: -14, shF: -22, ftF: 70, uaN: 2, faN: 2, uaF: 17, faF: 17 } },
+      { t: 1, p: { sp: 104, ch: 106, hd: 112, thN: 12, shN: -6, thF: -14, shF: -22, ftF: 70, uaN: -128, faN: 4, uaF: 17, faF: 17 } },
     ],
   },
   'backpack-curl': {

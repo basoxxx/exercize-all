@@ -195,7 +195,7 @@ function hairPath(J, view) {
   const c = J.head;
   const th = Math.atan2(c.y - J.neck.y, c.x - J.neck.x);
   let a1, a2;
-  if (view === 'front') { a1 = th - 1.25; a2 = th + 1.25; } else { a1 = th + 0.55; a2 = th - 2.45; }
+  if (view === 'front') { a1 = th - 1.25; a2 = th + 1.25; } else { a1 = th + 0.3; a2 = th - 2.2; }
   const sx = c.x + r * Math.cos(a1), sy = c.y + r * Math.sin(a1);
   const ex = c.x + r * Math.cos(a2), ey = c.y + r * Math.sin(a2);
   const large = Math.abs(a1 - a2) > Math.PI ? 1 : 0;

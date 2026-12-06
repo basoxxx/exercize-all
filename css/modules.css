@@ -140,7 +140,7 @@
 .kg-orb.squeeze .kg-orb-glow { opacity: 1; }
 .kg-count { position: relative; font-size: 84px; line-height: 1; color: #000; text-shadow: 0 1px 12px rgba(255,255,255,.3); }
 .kg-rep { font-size: 17px; font-weight: 700; color: var(--text-2); text-align: center; min-height: 24px; }
-.kg-floors { position: absolute; right: -8px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 6px; }
+.kg-floors { position: absolute; right: -26px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 6px; }
 .kg-floor { width: 34px; height: 34px; border-radius: 10px; background: var(--card-2); color: var(--text-3); font-weight: 800; display: flex; align-items: center; justify-content: center; transition: background .2s, color .2s; }
 .kg-floor.on { background: var(--grad-calm); color: #000; }
 .kg-fig { position: absolute; left: 12px; bottom: 150px; pointer-events: none; }

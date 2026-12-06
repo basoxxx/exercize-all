@@ -251,7 +251,7 @@ await step('9. progress: 5 sub-tabs render; body entry draws a chart', async () 
   await mustClick(/^\s*Salva\s*$/i, '#overlay-root');
   await sleep(500);
   const body = await ls('ea:body');
-  if (!body || body.entries.length !== 1 || body.entries[0].waistCm !== 81) throw new Error('body entry not saved with waist');
+  if (!body || body.entries.length !== 1 || body.entries[0].waistCm !== 81) throw new Error('body entry not saved with waist: ' + JSON.stringify(body));
   const hasPath = await page.evaluate(() => { const p = document.querySelector('#view svg.pr-line path.pr-line-path'); return !!p && (p.getAttribute('d') || '').length > 5; });
   if (!hasPath) throw new Error('line chart path missing');
   await go('#/progress/history');
