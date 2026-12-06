@@ -194,8 +194,9 @@ function todayCard(ctx) {
   // 3. done today
   if (info.status === 'done' || todayLogs.some((w) => w.kind === 'plan')) {
     const logs = info.logs?.length ? info.logs : todayLogs;
-    const tot = sumLogs(logs);
-    const last = logs[logs.length - 1];
+    // feature the plan workout (not a later timer/quick session); its own duration/kcal, not the day's sum
+    const last = [...logs].reverse().find((w) => w.kind === 'plan') || logs[logs.length - 1];
+    const tot = sumLogs(last ? [last] : []);
     return heroCard({
       tone: 'calm', cap: 'Oggi',
       title: 'Completato',

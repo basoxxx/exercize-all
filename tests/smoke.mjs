@@ -46,10 +46,20 @@ async function step(name, fn) {
   const before = problems.length;
   // sheets/toasts left open by a previous step must not capture clicks
   await page.evaluate(() => document.querySelectorAll('#overlay-root .sheet-backdrop, #overlay-root .toast').forEach((e) => e.remove())).catch(() => {});
-  try { await fn(); } catch (e) { results.push({ name, ok: false, err: String(e.message || e).split('\n')[0] }); console.log(`  FAIL  ${name}\n          ${String(e.message || e).split('\n')[0]}`); return; }
+  try { await fn(); await assertNoStrayText(); } catch (e) { results.push({ name, ok: false, err: String(e.message || e).split('\n')[0] }); console.log(`  FAIL  ${name}\n          ${String(e.message || e).split('\n')[0]}`); return; }
   const newProblems = problems.slice(before);
   if (newProblems.length) { results.push({ name, ok: false, err: newProblems[0] }); console.log(`  FAIL  ${name}\n          ${newProblems.slice(0, 3).join('\n          ')}`); } else { results.push({ name, ok: true }); console.log(`  ok    ${name}`); }
 }
+/** a bare "null"/"undefined"/"NaN" text node means something appended a missing value (Element.append(null) prints "null") */
+const assertNoStrayText = async () => {
+  const bad = await page.evaluate(() => {
+    const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    const out = [];
+    for (let n = w.nextNode(); n; n = w.nextNode()) if (/^(null|undefined|NaN|\[object Object\])$/.test(n.textContent.trim()) || /\b(undefined|NaN)\b/.test(n.textContent)) out.push(`${n.parentElement?.className || n.parentElement?.tagName}: ${n.textContent.trim().slice(0, 40)}`);
+    return out;
+  });
+  if (bad.length) throw new Error(`stray text in DOM: ${bad.slice(0, 3).join(' | ')}`);
+};
 const go = async (hash) => { await page.evaluate((h) => { location.hash = h; }, hash); await sleep(350); };
 const hashNow = () => page.evaluate(() => location.hash);
 const bodyText = () => page.evaluate(() => document.body.innerText);
@@ -118,10 +128,10 @@ await step('2. each of the 5 tabs renders a non-empty #view', async () => {
 await step('3. library: ≥63 rows, pushup figure animates, YouTube link', async () => {
   await go('#/library');
   await sleep(500);
-  const rows = await page.evaluate(() => document.querySelectorAll('#view .list-row').length);
+  const rows = await page.evaluate(() => document.querySelectorAll('#view .lib-row, #view .list-row').length);
   if (rows < 63) throw new Error(`only ${rows} rows`);
   await go('#/library/pushup');
-  await page.waitForSelector('#view svg line', { timeout: 6000 });
+  await page.waitForSelector('#view svg.fig line', { timeout: 6000, state: 'attached' });
   const snap = () => page.evaluate(() => [...document.querySelectorAll('#view svg.fig line, #view svg line')].slice(0, 30).map((l) => `${l.getAttribute('x1')},${l.getAttribute('y1')},${l.getAttribute('x2')},${l.getAttribute('y2')}`).join('|'));
   const a = await snap(); await sleep(400); const b = await snap();
   if (a === b) throw new Error('figure did not animate (limb coordinates identical after 400 ms)');
@@ -159,6 +169,7 @@ await step('5. workout: play to the summary; log saved; "La prossima volta"', as
   const deadline = Date.now() + 90000;
   for (let i = 0; i < 700 && !done && Date.now() < deadline; i++) {
     if (/La prossima volta/i.test(await bodyText())) { done = true; break; }
+    if (await clickText(/Salva e vedi il riepilogo/i, '#overlay-root')) { await sleep(400); continue; }
     if (await clickText(/Fatto/i)) { await sleep(120); continue; }
     if (await clickText(/^\s*Giusto\s*$/i)) { await sleep(120); continue; }
     if (await clickText(/^\s*Salta\s*$/i)) { await sleep(120); continue; }
@@ -306,6 +317,18 @@ await step('11. PWA: SW ready, manifest 200, offline reload still renders', asyn
     if (len < 10) throw new Error('home did not render offline');
     await shot('offline-home');
   } finally { await context.setOffline(false); }
+});
+
+// ---------------------------------------------------------------- 11b. precache list == shipped files
+await step('11b. sw.js PRECACHE lists every shipped js/css/icon file (and nothing missing)', async () => {
+  const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
+  const list = [...sw.match(/const PRECACHE = \[([\s\S]*?)\];/)[1].matchAll(/'([^']+)'/g)].map((m) => m[1]);
+  const walk = (dir) => fs.readdirSync(path.join(ROOT, dir), { withFileTypes: true }).flatMap((d) => (d.isDirectory() ? walk(`${dir}/${d.name}`) : [`./${dir}/${d.name}`]));
+  const shipped = [...walk('js'), ...walk('css'), ...walk('assets'), './index.html', './manifest.webmanifest'];
+  const missing = shipped.filter((f) => !list.includes(f));
+  const extra = list.filter((f) => f !== './' && !shipped.includes(f));
+  if (missing.length || extra.length) throw new Error(`missing: ${missing.join(', ') || '-'}; not shipped: ${extra.join(', ') || '-'}`);
+  for (const f of list) { const r = await page.request.get(new URL(f, BASE).href); if (r.status() !== 200) throw new Error(`${f} → ${r.status()}`); }
 });
 
 // ---------------------------------------------------------------- 12. dev gallery screenshot

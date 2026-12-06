@@ -112,6 +112,7 @@ const ICONS = {
   heart: '<path d="M12 20.5s-8-4.6-8-10.6A4.4 4.4 0 0 1 12 7a4.4 4.4 0 0 1 8 2.9c0 6-8 10.6-8 10.6z"/>',
   trophy: '<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H4.5v1.5A3.5 3.5 0 0 0 8 11M16 6h3.5v1.5A3.5 3.5 0 0 1 16 11M12 13v4M8 21h8M9 17h6v4H9z"/>',
   drop: '<path d="M12 3s6.5 7 6.5 11.5a6.5 6.5 0 0 1-13 0C5.5 10 12 3 12 3z"/>',
+  sun: '<circle cx="12" cy="12" r="4.5"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>',
   settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
   sound: '<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/>',
   voice: '<rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/>',
@@ -459,9 +460,12 @@ export function toast(msg, { type = 'info', actionLabel, onAction, ms = 2600 } =
     el.classList.add('out');
     setTimeout(() => el.remove(), 220);
   };
+  // at most one toast on screen: a new one replaces the previous (they would otherwise stack over the content)
+  for (const prev of host.querySelectorAll('.toast:not(.toast-sticky)')) prev.remove();
   const el = h('div', { class: ['toast', `toast-${type}`], role: type === 'error' ? 'alert' : 'status' },
     h('span', { class: 'toast-msg' }, msg),
     actionLabel ? h('button', { type: 'button', class: 'toast-action', onClick: () => { close(); onAction?.(); } }, actionLabel) : null);
+  if (!(ms > 0)) el.classList.add('toast-sticky');
   host.appendChild(el);
   if (ms > 0) timer = setTimeout(close, ms);
   return { close, el };
@@ -583,7 +587,7 @@ export function fmtPace(secPerKm) {
   const imp = units() === 'imperial';
   const v = Number(secPerKm);
   const unit = imp ? '/mi' : '/km';
-  if (!Number.isFinite(v) || v <= 0) return `–:– ${unit}`;
+  if (!Number.isFinite(v) || v <= 0 || v > 3600) return `–:– ${unit}`; // > 60 min/km: too little distance to be meaningful
   const s = Math.round(imp ? v * 1.609344 : v);
   return `${Math.floor(s / 60)}:${pad2(s % 60)} ${unit}`;
 }

@@ -79,7 +79,7 @@ function barChart(el, { values, labels, color = '#C6FF3D', format = (v) => Strin
     if (avg > 0) {
       const ay = H - padB - (avg / max) * innerH;
       root.append(svg('line', { x1: padX, x2: W - padX, y1: ay, y2: ay, class: 'pr-avg' }));
-      root.append(svg('text', { x: W - padX, y: ay - 4, 'text-anchor': 'end', class: 'pr-axis-text' }, `media ${format(Math.round(avg * 10) / 10)}`));
+      root.append(svg('text', { x: padX, y: ay - 4, 'text-anchor': 'start', class: 'pr-axis-text' }, `media ${format(Math.round(avg * 10) / 10)}`));
     }
   };
   draw();
@@ -352,12 +352,12 @@ function entryRow(e) {
     ic = l.kind === 'timer' ? 'timer' : 'bolt';
   } else if (e.type === 'r') {
     title = l.distanceM > 0 ? `Corsa · ${ui.fmtDist(l.distanceM)}` : 'Corsa';
-    sub = `${ui.fmtDate(e.date, 'short')} · ${ui.fmtDuration(l.durationSec || 0)}${l.avgPaceSecKm ? ` · ${ui.fmtPace(l.avgPaceSecKm)}` : ''}`;
+    sub = `${ui.fmtDate(e.date, 'short')} · ${ui.fmtDuration(l.durationSec || 0)}${l.avgPaceSecKm && l.avgPaceSecKm <= 3600 ? ` · ${ui.fmtPace(l.avgPaceSecKm)}` : ''}`;
     ic = 'run';
   } else {
     title = 'Kegel';
     sub = `${ui.fmtDate(e.date, 'short')} · ${ui.fmtDuration(l.durationSec || 0)}${l.completed === false ? ' · interrotta' : ''}`;
-    ic = 'heart';
+    ic = 'drop';
   }
   const hash = e.type === 'r' ? `#/run/log/${e.id}` : `#/progress/history/${e.id}`;
   return ui.listRow({
@@ -674,7 +674,7 @@ function renderBadges(c) {
 // ======================================================================
 
 export function render(container, params) {
-  ui.setChrome({ title: 'Progressi' });
+  ui.setChrome({ title: 'Progressi', back: false }); // sub-tabs are siblings, not children: no back arrow
   const root = h('div', { class: 'pr-view' });
   container.append(root);
   const [sub, id] = params.path || [];

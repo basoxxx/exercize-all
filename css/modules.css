@@ -64,7 +64,7 @@
 .run-timeline i { display: block; border-radius: 3px; min-width: 2px; }
 .run-timeline .tl-run { background: var(--lime); }
 .run-timeline .tl-walk { background: var(--cyan); opacity: .75; }
-.run-hms { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.run-hms { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .run-route { background: var(--bg-1); border-radius: 14px; max-height: 220px; }
 .run-route-card { padding: 8px; }
 

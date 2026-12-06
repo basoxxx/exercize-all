@@ -522,7 +522,7 @@ function player(root, opts, reg) {
     ui_.bar = ui.progressBar(0);
     ui_.figBox = h('div', { class: 'run-fig' });
     ui_.pauseBtn = h('button', { class: 'run-ctl run-ctl-main', 'aria-label': 'Pausa', onClick: togglePause, html: icon('pause', 34) });
-    el.append(
+    el.append(...[
       h('div', { class: 'run-top' },
         h('button', { class: 'icon-btn', 'aria-label': 'Chiudi', html: icon('close', 22), onClick: () => router.navigate('#/run') }),
         ui_.gps,
@@ -537,7 +537,7 @@ function player(root, opts, reg) {
       h('div', { class: 'run-ctls' },
         free ? h('div', { style: { width: '64px' } }) : h('button', { class: 'run-ctl', 'aria-label': 'Salta fase', html: icon('skip', 26), onClick: () => S.timer?.next() }),
         ui_.pauseBtn,
-        h('button', { class: 'run-ctl run-ctl-end', onClick: confirmEnd }, 'Termina')));
+        h('button', { class: 'run-ctl run-ctl-end', onClick: confirmEnd }, 'Termina'))].filter(Boolean)); // Element.append(null) would print "null"
     root.append(el);
     ui_.time = el.querySelector('#rm-time'); ui_.dist = el.querySelector('#rm-dist'); ui_.distU = el.querySelector('#rm-dist-u');
     ui_.avg = el.querySelector('#rm-avg'); ui_.avgU = el.querySelector('#rm-avg-u'); ui_.cur = el.querySelector('#rm-cur'); ui_.curU = el.querySelector('#rm-cur-u');

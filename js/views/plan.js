@@ -10,7 +10,7 @@ const { h } = ui;
 const WD_LETTERS = ['L', 'M', 'M', 'G', 'V', 'S', 'D'];
 const MONTHS = ['Gennaio', 'Febbraio', 'Marzo', 'Aprile', 'Maggio', 'Giugno', 'Luglio', 'Agosto', 'Settembre', 'Ottobre', 'Novembre', 'Dicembre'];
 const STATUS_LABEL = { done: 'Completato', planned: 'In programma', missed: 'Saltato', rest: 'Riposo', none: 'Nessun piano' };
-const GOAL_ICON = { lose: 'flame', abs: 'bolt', arms: 'heart', strength: 'trophy', mobility: 'drop' };
+const GOAL_ICON = { lose: 'flame', abs: 'bolt', arms: 'trophy', strength: 'star', mobility: 'heart' }; // same as onboarding
 const GOAL_DESC = {
   lose: 'Circuiti e HIIT per bruciare e definire',
   abs: 'Core forte e vita più stretta',

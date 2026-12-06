@@ -151,7 +151,9 @@ await test('generatePlan: 5 goals × 3 levels × days 2–6 × {bar, no bar}', (
     const tag = `${goal}/${level}/${days}d/${bar ? 'bar' : 'nobar'}/${sessionMinutes}m`;
     freshStore({ level, goal, equipment });
     const plan = generatePlan({ goal, level, daysPerWeek: days, weekdays: DW[days], sessionMinutes, equipment, startDate: TODAY });
-    if (plan.rotation.length !== days) problems.push(`${tag}: rotation length ${plan.rotation.length}`);
+    // rotation length = days, except intentionally alternating templates (strength 3d: FB_A/FB_B A-B-A, B-A-B)
+    const alternating = goal === 'strength' && days === 3 && plan.rotation.join() === 'FB_A,FB_B';
+    if (plan.rotation.length !== days && !alternating) problems.push(`${tag}: rotation length ${plan.rotation.length}`);
     for (const tpl of Object.values(plan.templates)) {
       for (const it of [...tpl.warmup, ...tpl.main, ...tpl.cooldown]) {
         if (!EX[it.exId]) problems.push(`${tag}: unknown exId ${it.exId}`);
@@ -256,6 +258,9 @@ await test('after 4×days sessions → deloadRemaining = days; deload session le
   const pr = store.get('progress');
   assert.equal(pr.deloadRemaining, plan.daysPerWeek, `deloadRemaining=${pr.deloadRemaining}`);
   assert.equal(mod(prog, 'isDeloadSession')(), true);
+  // getSession(d-<date>) of an already-logged day reflects what was done (log.deload); the deload applies to the
+  // next not-yet-done session, so move the loading logs to yesterday and resolve today's session fresh.
+  store.update('workouts', (w) => { for (const l of w) l.date = addDays(TODAY, -1); });
   const s = nextSession();
   assert.equal(s.deload, true, 'session should be flagged deload');
   const before = Object.fromEntries(Object.entries(store.get('progress').ex).map(([k, v]) => [k, v.target]));

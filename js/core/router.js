@@ -137,6 +137,8 @@ async function handle() {
     try { fn(); } catch (e) { console.warn('[router] cleanup error', e); }
   }
   lastHash = hash;
+  // Sheets/dialogs belong to the view that opened them: don't let them float over the next view.
+  for (const b of document.querySelectorAll('#overlay-root .sheet-backdrop')) b.remove();
 
   const container = document.getElementById('view');
   ui.clear(container);

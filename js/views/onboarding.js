@@ -215,6 +215,8 @@ export function render(container) {
     },
 
     setup(el) {
+      const NOTE = 'Su iPhone le notifiche arrivano solo con l\'app installata nella Home. Puoi anche aggiungere gli allenamenti al Calendario dal Piano.';
+      const note = h('p', { class: 'ob-note', 'aria-live': 'polite' }, NOTE);
       const timeField = ui.field({ label: 'Orario', type: 'time', value: d.reminderTime, onInput: (v) => { if (v) d.reminderTime = v; } });
       timeField.hidden = !d.reminderOn;
       const reminder = ui.toggle({
@@ -224,12 +226,13 @@ export function render(container) {
           timeField.hidden = !on;
           if (on) {
             const perm = await fx.requestNotifyPermission();
+            // inline hint instead of a toast: a toast here would linger over the home screen after "Crea il mio piano"
             if (perm !== 'granted') {
-              ui.toast(perm === 'denied'
-                ? 'Notifiche bloccate: vedrai il promemoria nella schermata Oggi'
-                : 'Ti ricorderemo l\'allenamento nella schermata Oggi', { ms: 3600 });
+              note.textContent = perm === 'denied'
+                ? 'Notifiche bloccate: vedrai il promemoria nella schermata Oggi. Puoi anche aggiungere gli allenamenti al Calendario dal Piano.'
+                : 'Ti ricorderemo l\'allenamento nella schermata Oggi. Puoi anche aggiungere gli allenamenti al Calendario dal Piano.';
             }
-          }
+          } else note.textContent = NOTE;
         },
       });
       el.append(
@@ -241,7 +244,7 @@ export function render(container) {
           h('div', { class: 'stack' }, EQUIP.map(([k, label]) => ui.toggle({ label, value: d.equipment[k] !== false, onChange: (v) => { d.equipment[k] = v; } })))),
         h('div', { class: 'ob-label' }, 'Promemoria'),
         h('div', { class: 'stack' }, reminder, timeField),
-        h('p', { class: 'ob-note' }, 'Su iPhone le notifiche arrivano solo con l\'app installata nella Home. Puoi anche aggiungere gli allenamenti al Calendario dal Piano.'));
+        note);
       footer.append(cta('Continua', () => go(1)));
     },
 
@@ -315,7 +318,7 @@ export function render(container) {
       store.update('settings', (s) => { s.reminder = { enabled: d.reminderOn, time: d.reminderTime }; });
       if (d.sex === 'm' || d.sex === 'f') store.update('kegel', (k) => { k.program = d.sex; });
       programs.savePlan(programs.generatePlan(planArgs()));
-      ui.toast('Piano creato. Si parte!', { type: 'success' });
+      ui.toast('Piano creato. Si parte!', { type: 'success', ms: 2200 });
       router.navigate('#/home', { replace: true });
     } catch (e) {
       console.warn('[onboarding] finish', e);
